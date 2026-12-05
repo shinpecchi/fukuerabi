@@ -1,0 +1,25 @@
+# ===== 公開しないもの（理由は NOTICE.md の「公開しないもの」） =====
+
+# tenki.jp・ウェザーニュースを自動で読みに行く古い試作と、その結果（tenki.jp の利用規約に反するため）
+dress_index.py
+register_task.ps1
+output/
+
+# 天気サイトのページを手で保存したものと、その解析スクリプト・結果
+*.webarchive
+webarchive_*.py
+tenki_forecast.py
+saved_pages/
+
+# 個人の作業メモ（Notion の ID や作業の経緯など、外に出さない情報を含む）
+agent.md
+持っている服.md
+コーデ記録.md
+
+# 手元の作業用ファイル
+.claude/
+places.js
+places.js.log
+__pycache__/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>服えらび温度計</title>
+<meta name="description" content="朝・昼・夜の気温から、着ていく服を決めます。">
+<!-- ホーム画面に追加したとき、アプリのように開く -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ふくえらび">
+<meta name="theme-color" content="#eef2f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12161d" media="(prefers-color-scheme: dark)">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+</head>
+<body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: 1カラム。上から 場所→気温（貼り付け）→ブランド→目盛り→今日の組み合わせ→時間帯別→基準表。
+   部品：淡い青灰色の地に、角の大きい白カード／濃紺の枠線ピルボタン／見出しの丸いラベル */
+:root{
+  --bg:#eef2f6; --paper:#ffffff; --ink:#1f2633; --sub:#5f6878; --line:#dde3ea; --pill:#e4e9f0;
+  --accent:#3b4f7a; --accent-ink:#ffffff; --soft:#eef1f7; --cool:#2b8fd6; --warm:#e0493a;
+  --shadow:0 2px 10px rgba(40,60,100,.08);
+  --t1:#6f5bb5; --t2:#4f6fc4; --t3:#3f8fc2; --t4:#3fa39a; --t5:#78ad5a; --t6:#c9a93c; --t7:#e08a3c; --t8:#d6573f;
+  --f-display:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;
+  --f-body:"BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif;
+  --f-num:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#12161d; --paper:#1c222c; --ink:#e8ebf2; --sub:#a3abb9; --line:#2e3644; --pill:#283041;
+  --accent:#9db0e0; --accent-ink:#12161d; --soft:#232a37; --cool:#6fb6ee; --warm:#f2826f;
+  --shadow:0 2px 10px rgba(0,0,0,.35);
+  --t1:#9a88dd; --t2:#7f99e3; --t3:#6db3df; --t4:#62c3b8; --t5:#9ccb7d; --t6:#e0c35e; --t7:#f0a560; --t8:#ee7d66;
+  color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#12161d; --paper:#1c222c; --ink:#e8ebf2; --sub:#a3abb9; --line:#2e3644; --pill:#283041;
+  --accent:#9db0e0; --accent-ink:#12161d; --soft:#232a37; --cool:#6fb6ee; --warm:#f2826f;
+  --shadow:0 2px 10px rgba(0,0,0,.35);
+  --t1:#9a88dd; --t2:#7f99e3; --t3:#6db3df; --t4:#62c3b8; --t5:#9ccb7d; --t6:#e0c35e; --t7:#f0a560; --t8:#ee7d66;
+  color-scheme:dark }
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.7}
+.wrap{max-width:720px;margin:0 auto;padding-block:20px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:18px}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+h1{font-family:var(--f-display);font-weight:900;font-size:1.6rem;letter-spacing:.02em;margin:0;line-height:1.3;color:var(--accent)}
+.lead{color:var(--sub);margin:0;font-size:.88rem;max-width:34em}
+h2{font-family:var(--f-display);font-weight:700;font-size:1rem;margin:0 0 12px;display:inline-block;background:var(--pill);border-radius:999px;padding:4px 16px;text-wrap:balance}
+.label{font-size:.75rem;letter-spacing:.06em;color:var(--sub)}
+
+/* カード */
+.panel{background:var(--paper);border-radius:28px;padding:18px 18px 20px;box-shadow:var(--shadow)}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.field{display:flex;flex-direction:column;gap:4px;flex:1 1 140px;min-width:0}
+select,input[type=number],textarea{background:var(--paper);border:1.5px solid var(--ink);border-radius:12px;padding:9px 12px}
+select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:32px}
+.links{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:.88rem}
+.links a{color:var(--accent);font-weight:700}
+.note{font-size:.8rem;color:var(--sub);margin:8px 0 0}
+
+/* ボタン：枠線のピル。選ばれたものは塗りつぶし */
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills button,.quick button{border:2px solid var(--accent);background:var(--paper);color:var(--accent);border-radius:999px;padding:7px 16px;font-weight:700;cursor:pointer;font-size:.88rem}
+.pills button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.quick{display:flex;flex-wrap:wrap;gap:6px}
+.quick button{padding:3px 12px;font-size:.8rem;border-width:1.5px}
+
+/* 着替え：枠の中に白いボタンを3つ */
+.shift{border:1.5px solid var(--line);border-radius:18px;padding:10px;margin-top:14px;background:var(--soft)}
+.shift .label{display:block;text-align:center;font-size:.85rem;color:var(--ink);margin-bottom:8px}
+.shift .grp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.shift button{border:0;border-radius:12px;background:var(--paper);padding:12px 4px;font-weight:700;color:var(--accent);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.shift button .dot{width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-size:.8rem;line-height:1}
+.shift button .dot.c{background:var(--cool)} .shift button .dot.w{background:var(--warm)}
+.shift button[aria-pressed="true"]{outline:2px solid var(--accent)}
+
+/* 気温入力 */
+.pastebox{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px dashed var(--line)}
+.pastebox textarea{resize:vertical;min-height:2.6em;font-family:var(--f-num);font-size:.9rem}
+.pastebox .ok{color:var(--ink);font-weight:700}
+.temps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.temp{display:flex;flex-direction:column;gap:6px;min-width:0;background:var(--soft);border-radius:18px;padding:10px}
+.temp .num{display:flex;align-items:baseline;gap:4px}
+.temp input[type=number]{width:100%;font-family:var(--f-num);font-size:1.3rem;font-weight:600;padding:6px 8px;font-variant-numeric:tabular-nums}
+.temp .unit{color:var(--sub)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.cap{display:flex;flex-direction:column;border-left:4px solid var(--c,var(--line));padding-left:8px;line-height:1.4;min-height:2.8em}
+.cap b{font-size:.86rem}
+.cap span{font-size:.74rem;color:var(--sub)}
+.idxnum{font-family:var(--f-num);font-weight:600}
+
+/* ブランド */
+.parts{display:flex;flex-direction:column;gap:10px}
+.part{display:grid;grid-template-columns:5.5em 1fr;align-items:center;gap:10px}
+.part .label{font-size:.85rem;color:var(--ink);font-weight:700}
+.part .pills button{padding:5px 12px;font-size:.82rem}
+@media (max-width:420px){.part{grid-template-columns:1fr;gap:4px}}
+.notes{margin-top:10px;display:flex;flex-direction:column;gap:2px}
+.notes p{margin:0;font-size:.8rem;color:var(--sub)}
+.notes b{color:var(--ink)}
+.by{font-size:.72rem;font-weight:700;color:var(--sub);margin-left:6px;white-space:nowrap}
+
+/* 温度計の目盛り */
+.minmax{display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:12px;margin-bottom:6px}
+.minmax small{display:block;font-size:.72rem;color:var(--sub)}
+.minmax .lo,.minmax .hi{font-family:var(--f-num);font-weight:600;font-size:1.9rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.minmax .lo{color:var(--cool)} .minmax .hi{color:var(--warm);text-align:right}
+.minmax .mid{text-align:center;font-size:.78rem;color:var(--sub);padding-bottom:6px}
+.scale{position:relative;padding-top:30px;padding-bottom:4px}
+.bar{display:grid;grid-template-columns:repeat(8,1fr);height:12px;border-radius:6px;overflow:hidden}
+.bar span:nth-child(1){background:var(--t1)}.bar span:nth-child(2){background:var(--t2)}.bar span:nth-child(3){background:var(--t3)}.bar span:nth-child(4){background:var(--t4)}
+.bar span:nth-child(5){background:var(--t5)}.bar span:nth-child(6){background:var(--t6)}.bar span:nth-child(7){background:var(--t7)}.bar span:nth-child(8){background:var(--t8)}
+.ticks{display:grid;grid-template-columns:repeat(8,1fr);font-family:var(--f-num);font-size:.68rem;color:var(--sub);margin-top:4px}
+.ticks span{padding-left:2px;white-space:nowrap}
+.marker{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:.72rem;font-weight:700;transition:left .25s}
+.marker b{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:1px 8px;line-height:1.5}
+.marker i{width:2px;height:16px;background:var(--accent)}
+@media (prefers-reduced-motion: reduce){.marker{transition:none}}
+
+/* チップ（目安のまとめ） */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:2px solid var(--accent);border-radius:999px;padding:6px 14px;color:var(--accent);font-weight:700;font-size:.85rem;background:var(--paper);white-space:nowrap}
+.chip span{font-weight:400;color:var(--sub);margin-right:6px;font-size:.75rem}
+
+/* 今日の組み合わせ */
+.today .main{font-family:var(--f-display);font-weight:900;font-size:1.3rem;margin-top:2px}
+.today .place{font-size:.8rem;color:var(--sub);margin-left:6px}
+.comment{background:var(--soft);border-radius:16px;padding:12px 14px;font-size:.92rem;margin-top:12px}
+.comment .src{display:block;font-size:.7rem;color:var(--sub);margin-top:4px}
+.items{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column}
+.items li{display:grid;grid-template-columns:5em 1fr;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line)}
+.items li:last-child{border-bottom:0}
+.items .part{font-size:.8rem;color:var(--sub)}
+.items .name{font-weight:700;min-width:0}
+.items .take{display:block;font-size:.74rem;font-weight:400;color:var(--warm)}
+/* 今日・明日の切りかえ */
+.daytabs{margin:10px 0 4px;display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr))}
+.daytabs button{display:flex;flex-direction:column;align-items:center;line-height:1.3;padding:8px 10px;border-radius:16px}
+.daytabs button small{font-size:12px;font-weight:400;opacity:.85;font-family:var(--f-num)}
+.sheet .daytabs{margin:0}
+.omurl{font-family:var(--f-num);font-size:12px;word-break:break-all;-webkit-user-select:all;user-select:all;background:var(--soft);border-radius:10px;padding:8px 10px;margin:6px 0 0;color:var(--ink)}
+
+/* 時間帯別 */
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:560px){.slots{grid-template-columns:1fr}}
+.slot{background:var(--paper);border-radius:24px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.slot::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:var(--c,var(--line))}
+.slot .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.slot .when{font-family:var(--f-display);font-weight:700;background:var(--pill);border-radius:999px;padding:0 12px}
+.slot .deg{font-family:var(--f-num);font-weight:600;font-variant-numeric:tabular-nums}
+.slot .band{font-weight:700}
+.slot .meta{font-size:.8rem;color:var(--sub)}
+.slot ul{margin:4px 0 0;padding:0;list-style:none;font-size:.85rem;display:flex;flex-direction:column;gap:2px}
+.slot li span{color:var(--sub);display:inline-block;min-width:4.5em}
+.slot li span.by{min-width:0}
+.slot li s{color:var(--sub)}
+.shift .hint{display:block;text-align:center;font-size:.75rem;color:var(--sub);margin-top:6px}
+
+/* 基準表 */
+.tablebox{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:.85rem}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.75rem;color:var(--sub);font-weight:700}
+td.deg{font-family:var(--f-num);white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.on td{background:var(--soft);font-weight:700}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.example{display:inline-block;font-size:.7rem;border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--sub);margin-left:8px;font-weight:400;vertical-align:middle}
+/* 結果の画面（入力のあとに下から出る） */
+.sheet-bg{position:fixed;inset:0;background:rgba(15,20,30,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:88%;overflow-y:auto;border-radius:28px 28px 0 0;
+  padding-block:10px calc(20px + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:12px;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.sheet{animation:none}}
+.sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.sheet .bar2{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}
+.sheet .bar2 h3{margin:0;text-align:center;font-family:var(--f-display);font-size:1.1rem}
+.sheet .x{width:44px;height:44px;border:0;background:transparent;font-size:1.6rem;color:var(--accent);cursor:pointer;line-height:1}
+.sheet .panel{padding:16px}
+.sheet .slotline{display:grid;grid-template-columns:2.5em 3.5em 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.sheet .slotline:last-child{border-bottom:0}
+.sheet .slotline b{font-family:var(--f-num)}
+.sheet .more{border:2px solid var(--accent);background:var(--paper);color:var(--accent);border-radius:999px;padding:11px;font-weight:700;cursor:pointer}
+.where-box{display:flex;flex-direction:column;gap:6px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.places{display:flex;flex-direction:column;gap:8px}
+.prow2{display:grid;grid-template-columns:2.4em 1fr;align-items:center;gap:8px}
+.prow2 .when{font-family:var(--f-display);font-weight:700;background:var(--pill);border-radius:999px;text-align:center;font-size:.85rem}
+.places .pills button,#hum button{padding:6px 12px;font-size:.82rem}
+.slot .env{display:inline-block;font-size:.72rem;color:var(--accent);border:1.5px solid var(--accent);border-radius:999px;padding:0 8px;align-self:flex-start}
+.slot-hint{display:block;font-size:var(--fs-xs,12px);color:var(--sub);letter-spacing:0}
+.hv{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.hv label{display:flex;flex-direction:column;gap:2px;font-size:.7rem;color:var(--sub);min-width:0}
+.hv input{width:100%;font-family:var(--f-num);font-size:16px;padding:5px 8px;border-radius:10px}
+
+/* ===== デザインシステム（ui-ux-pro-maxのルールに合わせた調整） =====
+   文字：本文16px・行間1.6、いちばん小さい文字も12px以上（--fs-*）
+   余白：4の倍数（--sp-*）／角丸：3段階（--r-*）
+   押す部分：高さ44px以上・間隔8px以上／押したときの反応0.15秒
+   色：意味ごとの名前（--accent=操作、--cool=寒い、--warm=暑い）。暗い画面は明るさを抑えた色に置きかえ */
+:root{
+  --fs-xs:12px; --fs-sm:13px; --fs-md:16px; --fs-lg:18px; --fs-xl:22px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
+  --r-sm:12px; --r-md:20px; --r-lg:28px;
+  --tap:44px; --ease:cubic-bezier(.2,.7,.3,1); --dur:150ms;
+}
+body{font-size:var(--fs-md);line-height:1.6}
+.label,.minmax small,.chip span,.comment .src,.by,.cap span,.items .take,.shift .hint,th,.example,.slot .env,.hv label,.marker,.minmax .mid,.ticks{font-size:var(--fs-xs)}
+.note,.notes p,.lead,.slot .meta,.slot ul{font-size:var(--fs-sm)}
+.part .label,.shift .label,.cap b{font-size:var(--fs-sm)}
+select,input[type=number],textarea{font-size:16px} /* 16px未満だとiPhoneで画面が勝手に拡大される */
+.pills button,.quick button,.shift button,.sheet .more{min-height:var(--tap);transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease),opacity var(--dur) var(--ease)}
+.part .pills button,.places .pills button{padding:8px 14px;font-size:var(--fs-sm)}
+.pills,.quick{gap:var(--sp-2)}
+.pills button:active,.quick button:active,.shift button:active,.sheet .more:active{opacity:.7}
+.panel{border-radius:var(--r-lg);padding:var(--sp-5) var(--sp-4)}
+.slot{border-radius:var(--r-md)}
+.temp{border-radius:var(--r-md)}
+select,input[type=number],textarea{border-radius:var(--r-sm)}
+input[type=range]{min-height:var(--tap)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+/* 明るさの切り替え */
+.theme{display:flex;gap:var(--sp-1);background:var(--pill);border-radius:999px;padding:var(--sp-1);margin-top:var(--sp-2)}
+.theme button{min-height:36px;min-width:var(--tap);border:0;border-radius:999px;background:transparent;color:var(--ink);font-size:var(--fs-sm);font-weight:700;padding:0 14px;cursor:pointer;transition:background-color var(--dur) var(--ease)}
+.theme button[aria-pressed="true"]{background:var(--paper);color:var(--accent);box-shadow:var(--shadow)}
+.theme-wrap{display:flex;flex-direction:column;align-items:center;gap:2px}
+.theme-wrap .label{margin-top:var(--sp-2)}
+/* 開け閉めできるカード（あまり変えない設定） */
+details.fold > summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);min-height:var(--tap)}
+details.fold > summary::-webkit-details-marker{display:none}
+details.fold > summary h2{margin:0}
+details.fold > summary .sum{font-size:var(--fs-sm);color:var(--sub);flex:1 1 12em;min-width:0}
+details.fold > summary::after{content:"開く";font-size:var(--fs-xs);color:var(--accent);font-weight:700;border:1.5px solid var(--accent);border-radius:999px;padding:2px 10px}
+details.fold[open] > summary::after{content:"閉じる"}
+details.fold[open] > summary{margin-bottom:var(--sp-3)}
+/* ===== 画面の整理（2026-12-04） ===== */
+.today .place{display:block;margin:2px 0 0}
+.pastebox{margin-bottom:0;padding-bottom:0;border-bottom:0}
+#paste-msg{white-space:pre-line}
+.fc-msg{margin-top:0;font-weight:700;color:var(--ink)}
+.fc-btns{margin-top:var(--sp-3)}
+.fc-btns button{padding:8px 14px;font-size:var(--fs-sm)}
+details.subfold{margin-top:var(--sp-3)}
+details.subfold > summary{cursor:pointer;font-size:var(--fs-xs);color:var(--sub);min-height:var(--tap);display:flex;align-items:center}
+.credit{font-size:var(--fs-xs);color:var(--sub);text-align:center;margin:0}
+.credit a{color:inherit}
+input,select,textarea{box-sizing:border-box;max-width:100%} /* 幅に余白と枠を含める（風速の欄がはみ出していた） */
+.places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
+.places select{width:100%;min-height:var(--tap);padding:8px 28px 8px 10px;font-size:16px}
+.slots{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2);margin-top:var(--sp-4)}
+.slot{box-shadow:none;background:var(--soft);padding:12px 12px 10px}
+.slot .band{font-size:var(--fs-sm);line-height:1.4}
+.slot .meta{font-size:var(--fs-xs)}
+footer.theme-wrap{margin-top:var(--sp-2)}
+details.fold > summary h2{font-size:1rem}
+@media (max-width:560px){
+  .slots{grid-template-columns:1fr}
+  .slot .top{justify-content:flex-start;gap:12px}
+  .temps{grid-template-columns:1fr}
+  .temp{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px 10px;align-items:center}
+  .temp .label{grid-row:span 3;align-self:start}
+  .temp .hv{grid-column:2}
+  .temp .cap{grid-column:1 / -1}
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>服えらび温度計</h1>
+    <p class="lead">朝・昼・夜の気温から、着ていく服を決めます。</p>
+  </header>
+
+  <section class="panel" aria-labelledby="h-temp">
+    <h2 id="h-temp">予報</h2><span class="example" id="ex-tag">例の値</span>
+    <p class="note fc-msg" id="paste-msg" role="status">予報を取っています…</p>
+    <div class="quick fc-btns">
+      <button type="button" id="here-btn">現在地の予報にする</button>
+      <button type="button" id="refetch-btn">予報を取り直す</button>
+    </div>
+    <details class="subfold">
+      <summary>ショートカットの結果を貼る（予備）</summary>
+      <div class="pastebox">
+        <textarea id="paste" rows="2" placeholder="ここを長押しして貼り付け" aria-label="ショートカットでコピーした予報"></textarea>
+      </div>
+    </details>
+  </section>
+
+  <section class="panel today" aria-labelledby="h-today" id="today">
+    <h2 id="h-today">きょうの組み合わせ</h2><span class="place" id="today-place"></span>
+    <div id="day-tabs"></div>
+    <div class="main" id="today-main"></div>
+    <div class="comment" id="comment"></div>
+    <ul class="items" id="items"></ul>
+    <div class="shift">
+      <span class="label">着替える</span>
+      <div class="grp" role="group" aria-label="着替える">
+        <button type="button" id="sh-thin" data-shift="1" title="全体を1段うすい服にします">薄着に<span class="dot c" aria-hidden="true">−</span></button>
+        <button type="button" id="sh-keep" data-shift="0">そのまま</button>
+        <button type="button" id="sh-thick" data-shift="-1" title="全体を1段あつい服にします">厚着に<span class="dot w" aria-hidden="true">＋</span></button>
+      </div>
+      <span class="hint" id="shift-hint">「そのまま」が気温どおり。薄着・厚着は全体を1段ずらします。</span>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-slots">
+    <h2 id="h-slots">時間帯ごとの着方</h2>
+    <div class="minmax">
+      <div><small>最低</small><span class="lo" id="lo"></span></div>
+      <div class="mid">体感（℃）</div>
+      <div style="text-align:right"><small>最高</small><span class="hi" id="hi"></span></div>
+    </div>
+    <div class="scale" id="scale">
+      <div class="bar"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="ticks" id="ticks"></div>
+    </div>
+    <div class="slots" id="slots"></div>
+  </section>
+
+  <div class="chips" id="chips" aria-label="目安のまとめ" hidden></div>
+
+  <!-- 設定は使う頻度の順：自分の好み（毎日の結果に効く）→ 最初に1回決める場所 → ショートカットがないとき → 見るだけ -->
+  <details class="panel fold" id="d-me">
+    <summary><h2 id="h-me">自分に合わせる</h2><span class="sum" id="input-sum"></span></summary>
+    <div class="row">
+      <div class="field"><label class="label" for="adj">自分の感じ方</label>
+        <select id="adj"></select></div>
+    </div>
+    <div class="where-box">
+      <span class="label">朝・昼・夜をすごす場所</span>
+      <div class="places" id="places"></div>
+    </div>
+    <div class="where-box">
+      <span class="label">ブランド（<span id="brand-sum"></span>）</span>
+      <div class="parts" id="parts"></div>
+      <div class="links" style="margin-top:12px"><span class="label">まとめて選ぶ</span><span id="all-brands" class="quick"></span></div>
+      <div class="notes" id="brand-notes"></div>
+    </div>
+    <p class="note">感じ方と場所の補正は仮のルールです。</p>
+  </details>
+
+  <details class="panel fold" id="d-place">
+    <summary><h2 id="h-place">場所と予報のURL</h2><span class="sum" id="place-sum"></span></summary>
+    <div class="row">
+      <div class="field"><label class="label" for="pref">都道府県</label><select id="pref"></select></div>
+      <div class="field"><label class="label" for="city">市区町村</label><select id="city"></select></div>
+    </div>
+    <div class="links">
+      <a id="lnk-dress" href="#" target="_blank" rel="noopener">tenki.jpで服装指数を見る</a>
+      <a id="lnk-fc" href="#" target="_blank" rel="noopener">tenki.jpで予想気温を見る</a>
+    </div>
+    <div class="where-box">
+      <span class="label">この地点の予報URL（ショートカットの「URL」に貼る）</span>
+      <p class="omurl" id="om-url"></p>
+      <div class="quick"><button type="button" id="om-copy">このURLをコピー</button></div>
+      <p class="note" id="om-copy-msg" role="status">URLはタップすると全部選べます。</p>
+    </div>
+    <p class="note">地点は tenki.jp の都道府県ページに出る主要都市です（兵庫県は決めている5都市が先頭）。</p>
+  </details>
+
+  <details class="panel fold" id="d-input">
+    <summary><h2 id="h-input">気温を手で入れる</h2><span class="sum">ショートカットがないとき</span></summary>
+    <div class="pills" role="group" aria-label="入れ方">
+      <button type="button" id="mode-temp" data-mode="temp">気温で入れる</button>
+      <button type="button" id="mode-index" data-mode="index">服装指数で入れる</button>
+    </div>
+    <p class="note" id="mode-note"></p>
+    <div class="temps" id="temps"></div>
+    <p class="note" id="env-note">服装指数は気温から（tenki.jpに合わせる）、服は体感温度（気温・湿度・風速から計算）から決めます。</p>
+  </details>
+
+  <details class="panel fold" id="d-table">
+    <summary><h2 id="h-table">基準表</h2><span class="sum">気温ごとの服装指数と服の目安</span></summary>
+    <div class="tablebox"><table id="table"></table></div>
+    <p class="note">指数は tenki.jp の表示を見比べて推定した値で、公式の計算式ではありません。服の名前は一般的な呼び方で、特定の店や商品を指すものではありません。</p>
+  </details>
+
+  <p class="credit">気象データ：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（CC BY 4.0）／地点の位置：国土地理院。予報は目安です。<br>
+  服装指数はこのアプリ独自の目安で、日本気象協会（tenki.jp）の服装指数ではありません。店の名前は架空のもので、服の名前は一般的な呼び方です。実在の店や商品とは関係ありません。</p>
+  <footer class="theme-wrap">
+    <span class="label" id="theme-label">画面の明るさ</span>
+    <div class="theme" role="group" aria-labelledby="theme-label">
+      <button type="button" id="th-system" data-theme-set="system">端末に合わせる</button>
+      <button type="button" id="th-light" data-theme-set="light">明るい</button>
+      <button type="button" id="th-dark" data-theme-set="dark">暗い</button>
+    </div>
+  </footer>
+</div>
+
+<div class="sheet-bg" id="sheet-bg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="bar2"><button type="button" class="x" id="sheet-x" aria-label="閉じる">×</button><h3 id="sheet-title">きょうのコーデ</h3><span></span></div>
+    <div id="sheet-body"></div>
+    <button type="button" class="more" id="sheet-more">くわしく見る</button>
+  </div>
+</div>
+
+<!-- ▼服装指数のルール（数字を直すときはここだけ。Claude Codeの解析結果もこの形で貼り替える） -->
+<script type="application/json" id="fuku-rules">
+{
+ "name": "ふくえらび 服装指数ルール",
+ "version": "2026-10-21b",
+ "note": "tenki.jpの服装指数を基準にした表。tenki.jpの予報49日分（姫路・那覇・札幌・富良野）で、朝＝最低気温・昼＝最高気温として合わせ、98件中92件が一致。公式の計算式ではない。数字を直すときはこのブロックだけ直す。", "index": [
+  {"below": -3, "index": 0, "temp": -5, "label": "何を着ても寒い"},
+  {"below": 0, "index": 10, "temp": -2, "label": "とても寒い"},
+  {"below": 3, "index": 20, "temp": 1, "label": "ダウンで防寒"},
+  {"below": 7, "index": 30, "temp": 5, "label": "コートが必要"},
+  {"below": 12, "index": 40, "temp": 9, "label": "裏地付きのコート"},
+  {"below": 20, "index": 50, "temp": 16, "label": "薄手の上着"},
+  {"below": 23, "index": 60, "temp": 21, "label": "長袖で快適"},
+  {"below": 28, "index": 70, "temp": 25, "label": "半袖＋羽織り"},
+  {"below": 30, "index": 80, "temp": 29, "label": "半袖1枚"},
+  {"below": 33, "index": 90, "temp": 31, "label": "かなり暑い"},
+  {"below": 999, "index": 100, "temp": 35, "label": "とても暑い"}
+ ],
+ "bands": [
+  {"below": 3, "label": "3℃未満", "fine": "ダウンコート", "rough": "防寒具", "idx": "0〜20"},
+  {"below": 7, "label": "3〜7℃", "fine": "冬物コート", "rough": "防寒具〜上着", "idx": "30"},
+  {"below": 12, "label": "7〜12℃", "fine": "トレンチ・薄手のコート", "rough": "上着", "idx": "40"},
+  {"below": 16, "label": "12〜16℃", "fine": "セーター", "rough": "薄手の上着", "idx": "50"},
+  {"below": 20, "label": "16〜20℃", "fine": "カーディガン", "rough": "薄手の上着〜薄手の長袖", "idx": "50"},
+  {"below": 23, "label": "20〜23℃", "fine": "長袖シャツ", "rough": "薄手の長袖", "idx": "60"},
+  {"below": 30, "label": "23〜30℃", "fine": "半袖シャツ", "rough": "半袖", "idx": "70〜80"},
+  {"below": 99, "label": "30℃以上", "fine": "半袖（室内は羽織り）", "rough": "半袖", "idx": "90〜100"}
+ ],
+ "adjust": {
+  "feel": [
+   {"value": -3, "label": "かなり寒がり"},
+   {"value": -2, "label": "寒がり"},
+   {"value": 0, "label": "ふつう"},
+   {"value": 2, "label": "暑がり"},
+   {"value": 3, "label": "かなり暑がり"}
+  ],
+  "apparent": {
+   "formula": "steadman",
+   "slots": "朝＝7時ごろの気温、昼＝10〜15時でいちばん高い気温、夜＝18〜24時でいちばん低い気温（tenki.jpの10/27〜29の予報9件で全部一致）",
+   "how": "体感温度＝気温＋0.33×水蒸気圧（hPa）−0.70×風速（m/s）−4.0。水蒸気圧＝湿度÷100×6.105×exp(17.27×気温÷(237.7＋気温))",
+   "default_humidity": 60,
+   "default_wind": 2},
+  "place": {
+   "cool": 24,
+   "warm": 22,
+   "none": 0},
+  "rain": {
+   "fold": 40,
+   "umbrella": 70,
+   "note": "7〜23時の最大降水確率。40%以上で折りたたみ傘、70%以上で傘（Qiitaの服装通知Botの記事に合わせた仮の値）"}}
+}
+</script>
+<!-- ▲服装指数のルールここまで -->
+
+<script>
+const RULES=JSON.parse(document.getElementById("fuku-rules").textContent);
+const BANDS=RULES.bands.map(b=>({max:b.below,label:b.label,fine:b.fine,rough:b.rough,idx:b.idx}));
+// [アウター, トップス, インナー, ボトムス]
+// 店（ブランド）ごとの目安。店の名前は実在の店から考え方で連想した架空の名前（ウニ黒・自由・無地・てっぺん値）。
+// 服の名前は実在の商品名を使わず、一般的な呼び方にしている（検索すると似た服が見つかる言葉）
+// キー（uniqlo など）は前に保存した設定を読むための内部の名前で、画面には出ない
+// 1行＝気温帯（寒い順に8つ）、中身＝[アウター, トップス, インナー, ボトムス]
+const BRANDS={
+  uniqlo:{name:"ウニ黒",note:"定番の機能服をそろえる店です。「発熱インナー」「冷感インナー」など、機能の名前で探すと見つかります。",items:[
+    ["中わたジャケット・ダウンジャケット","ニット・セーター","極厚の発熱インナー","発熱素材の暖かいパンツ"],
+    ["ウール混のコート","セーター","厚手の発熱インナー","裏起毛パンツ・デニム"],
+    ["防水のステンカラーコート・トレンチ","フリース・スウェット","発熱インナー","デニム・チノ"],
+    ["中わたベストなど軽いアウター","セーター","発熱インナー","チノ・デニム"],
+    ["なし","カーディガン＋長袖T","なし（肌着くらい）","チノ・デニム"],
+    ["なし","オックスフォードシャツ・長袖T","さらっとした機能インナー","チノ"],
+    ["なし","半袖シャツ・冷感コットンT","冷感インナー","ストレッチスラックス"],
+    ["室内用に薄手のカーディガン","冷感コットンT","冷感インナー","ショーツ・ストレッチスラックス"]]},
+  gu:{name:"自由",note:"手ごろな値段で、その年の形を取り入れる店です。服の種類の名前で探すと見つかります。",items:[
+    ["中わた・ダウン系のジャケット","ニット","厚手のあったかインナー","裏起毛パンツ"],
+    ["ウール調のコート","ニット","あったかインナー","裏起毛パンツ"],
+    ["トレンチ・ブルゾン","スウェット・フリース","あったかインナー","デニム"],
+    ["ブルゾン・ベスト","ニット","長袖インナー","ワイドパンツ"],
+    ["なし","カーディガン＋長袖T","なし（肌着くらい）","デニム"],
+    ["なし","シャツ","汗を吸うインナー","チノ"],
+    ["なし","半袖T","汗を吸うインナー","ワイドパンツ"],
+    ["室内用の羽織り","半袖T","汗を吸うインナー","ショーツ"]]},
+  muji:{name:"無地",note:"無地と素材感を大事にする店です。「綿」「ウール」など、素材の名前で探すと見つかります。",items:[
+    ["撥水ダウンジャケット","ウールのセーター","ウールの保温インナー","防風の裏起毛パンツ"],
+    ["中わた入りのコート","洗えるウールのセーター","厚手の綿の保温インナー","裏起毛パンツ"],
+    ["撥水の薄手コート","スウェット・ニット","綿の保温インナー","チノ・デニム"],
+    ["ポケッタブルダウン（ベスト・ノーカラー）","セーター","綿の保温インナー","チノ"],
+    ["なし","カーディガン＋長袖T","なし（肌着くらい）","チノ・デニム"],
+    ["なし","洗いざらしのオックスフォードシャツ","綿の肌着","チノ"],
+    ["なし","天竺の半袖T","綿の肌着","ワイドパンツ"],
+    ["室内用に薄手のカーディガン","天竺の半袖T","綿の肌着","ショーツ・ワイドパンツ"]]},
+  tvc:{name:"てっぺん値",note:"スーパーなどで買える、毎日着る服の店です。「機能性インナー」「テーパードパンツ」などで探すと見つかります。",items:[
+    ["中わた・ダウン系のジャケット","ニット","ウール混の保温インナー","裏地付きの暖かいチノ"],
+    ["ウール調のコート","ニット","厚手の保温インナー","裏地付きの暖かいチノ"],
+    ["ブルゾン・薄手のコート","スウェット","保温インナー","テーパードパンツ"],
+    ["ブルゾン・ベスト","ニット","綿の保温インナー","テーパードパンツ"],
+    ["なし","カーディガン＋長袖T","なし（肌着くらい）","テーパードパンツ"],
+    ["なし","形態安定の長袖シャツ","冷感インナー","チノ"],
+    ["なし","半袖シャツ・半袖T","冷感インナー","ワイドパンツ"],
+    ["室内用の羽織り","半袖T","冷感インナー","ショーツ"]]}
+};
+const BRAND_KEYS=["uniqlo","gu","muji","tvc"];
+const PARTS=[["outer","アウター",0],["tops","トップス",1],["inner","インナー",2],["bottoms","ボトムス",3]];
+// 地点＝tenki.jpの都道府県ページ（服装指数）の地図に出る主要都市（2026-12-01に確認）。北海道は tenki.jp と同じく4地域に分けている
+// 兵庫県は本人が決めた5都市（姫路・神戸・明石・加古川・豊岡）を先頭に、残りの主要都市を後ろに並べている
+// [市区町村, tenki.jpのページの場所, 緯度・経度（国土地理院の住所検索で引いた役所の位置。予報の自動取得と、現在地からいちばん近い地点を選ぶのに使う）]
+const PLACES={
+  "北海道（道北）":[["旭川市","1/1/1200/1204",[43.7714,142.3653]],["留萌市","1/1/1300/1212",[43.941,141.6369]],["稚内市","1/1/1100/1214",[45.4169,141.6735]],["名寄市","1/1/1200/1221",[44.3559,142.4632]],["富良野市","1/1/1200/1229",[43.3423,142.3835]],["利尻富士町","1/1/1100/1519",[45.2475,141.2147]],["礼文町","1/1/1100/1517",[45.3031,141.0477]],["士別市","1/1/1200/1220",[44.1781,142.4008]],["美瑛町","1/1/1200/1459",[43.5883,142.467]],["占冠村","1/1/1200/1463",[42.9799,142.3985]],["枝幸町","1/1/1100/1514",[44.9387,142.5814]],["羽幌町","1/1/1300/1484",[44.3606,141.6973]]],
+  "北海道（道央）":[["札幌市","1/2/1400/1100",[43.0621,141.3544]],["小樽市","1/2/1600/1203",[43.1907,140.9945]],["岩見沢市","1/2/1500/1210",[43.196,141.7754]],["千歳市","1/2/1400/1224",[42.821,141.651]],["石狩市","1/2/1400/1235",[43.1713,141.3155]],["倶知安町","1/2/1600/1400",[42.9015,140.759]],["滝川市","1/2/1500/1225",[43.5578,141.9104]],["砂川市","1/2/1500/1226",[43.4943,141.9025]],["深川市","1/2/1500/1228",[43.7236,142.0538]],["ニセコ町","1/2/1600/1395",[42.805,140.688]],["積丹町","1/2/1600/1405",[43.2987,140.598]],["夕張市","1/2/1500/1209",[43.0567,141.9739]]],
+  "北海道（道東）":[["釧路市","1/3/1900/1206",[42.9849,144.3818]],["帯広市","1/3/2000/1207",[42.9242,143.1962]],["北見市","1/3/1720/1208",[43.8029,143.8947]],["網走市","1/3/1710/1211",[44.0201,144.2684]],["紋別市","1/3/1730/1219",[44.3564,143.3544]],["根室市","1/3/1800/1223",[43.3301,145.5835]],["雄武町","1/3/1730/1563",[44.5825,142.962]],["遠軽町","1/3/1730/1555",[44.062,143.528]],["足寄町","1/3/2000/1647",[43.2448,143.554]],["弟子屈町","1/3/1900/1665",[43.4852,144.4593]],["別海町","1/3/1800/1691",[43.394,145.1173]],["羅臼町","1/3/1800/1694",[44.0219,145.1894]]],
+  "北海道（道南）":[["函館市","1/4/2300/1202",[41.7687,140.7289]],["室蘭市","1/4/2100/1205",[42.3152,140.9738]],["江差町","1/4/2400/1361",[41.8692,140.1275]],["浦河町","1/4/2200/1607",[42.1683,142.7682]],["苫小牧市","1/4/2100/1213",[42.6341,141.6055]],["日高町","1/4/2200/1601",[42.4803,142.0743]],["北斗市","1/4/2300/1236",[41.8242,140.6531]],["伊達市","1/4/2100/1233",[42.4719,140.8647]],["洞爺湖町","1/4/2100/1584",[42.5511,140.7643]],["むかわ町","1/4/2100/1586",[42.5747,141.9267]],["えりも町","1/4/2200/1609",[42.0164,143.1483]],["八雲町","1/4/2300/1346",[42.256,140.2653]]],
+  "青森県":[["青森市","2/5/3110/2201",[40.8226,140.747]],["弘前市","2/5/3110/2202",[40.6031,140.464]],["八戸市","2/5/3130/2203",[40.5123,141.4884]],["十和田市","2/5/3130/2206",[40.6125,141.2054]],["三沢市","2/5/3130/2207",[40.6831,141.3691]],["むつ市","2/5/3120/2208",[41.2931,141.1831]],["五所川原市","2/5/3110/2205",[40.8077,140.4461]],["平川市","2/5/3110/2210",[40.5837,140.5671]],["外ヶ浜町","2/5/3110/2307",[41.0433,140.6324]],["深浦町","2/5/3110/2323",[40.6479,139.9276]],["六ヶ所村","2/5/3130/2411",[40.9673,141.3746]],["三戸町","2/5/3130/2441",[40.3784,141.2587]]],
+  "岩手県":[["盛岡市","2/6/3310/3201",[39.7021,141.1545]],["宮古市","2/6/3320/3202",[39.6396,141.9461]],["大船渡市","2/6/3330/3203",[39.0819,141.7085]],["花巻市","2/6/3310/3205",[39.3886,141.1169]],["久慈市","2/6/3320/3207",[40.1904,141.7757]],["一関市","2/6/3310/3209",[38.9347,141.1266]],["北上市","2/6/3310/3206",[39.2868,141.1132]],["釜石市","2/6/3330/3211",[39.2758,141.8857]],["二戸市","2/6/3310/3213",[40.2712,141.3048]],["八幡平市","2/6/3310/3214",[39.9565,141.0712]],["奥州市","2/6/3310/3215",[39.1445,141.1391]],["雫石町","2/6/3310/3301",[39.6963,140.9757]]],
+  "宮城県":[["仙台市","2/7/3410/4100",[38.2682,140.8695]],["気仙沼市","2/7/3410/4205",[38.9081,141.5701]],["白石市","2/7/3420/4206",[38.0024,140.6199]],["東松島市","2/7/3410/4214",[38.4263,141.2106]],["大崎市","2/7/3410/4215",[38.5775,140.9557]],["山元町","2/7/3410/4362",[37.9627,140.8781]],["石巻市","2/7/3410/4202",[38.4342,141.3027]],["角田市","2/7/3410/4208",[37.977,140.7817]],["岩沼市","2/7/3410/4211",[38.1043,140.8702]],["登米市","2/7/3410/4212",[38.6919,141.1877]],["栗原市","2/7/3410/4213",[38.7301,141.0213]],["蔵王町","2/7/3420/4301",[38.098,140.6588]]],
+  "秋田県":[["秋田市","2/8/3210/5201",[39.72,140.1035]],["能代市","2/8/3210/5202",[40.2119,140.0271]],["横手市","2/8/3220/5203",[39.3138,140.5667]],["由利本荘市","2/8/3210/5210",[39.3858,140.0489]],["大仙市","2/8/3220/5212",[39.453,140.4756]],["北秋田市","2/8/3220/5213",[40.2261,140.3707]],["大館市","2/8/3220/5204",[40.2717,140.5652]],["男鹿市","2/8/3210/5206",[39.8868,139.8475]],["湯沢市","2/8/3220/5207",[39.1643,140.4957]],["鹿角市","2/8/3220/5209",[40.2158,140.7885]],["仙北市","2/8/3220/5215",[39.7,140.7306]],["八峰町","2/8/3210/5349",[40.3186,140.0386]]],
+  "山形県":[["山形市","2/9/3510/6201",[38.2555,140.3398]],["米沢市","2/9/3520/6202",[37.9219,140.1161]],["鶴岡市","2/9/3530/6203",[38.7272,139.8267]],["酒田市","2/9/3530/6204",[38.9146,139.8365]],["新庄市","2/9/3540/6205",[38.765,140.3016]],["尾花沢市","2/9/3510/6212",[38.6011,140.4068]],["寒河江市","2/9/3510/6206",[38.381,140.2762]],["南陽市","2/9/3520/6213",[38.0551,140.1484]],["大石田町","2/9/3510/6341",[38.5938,140.3727]],["最上町","2/9/3540/6362",[38.7585,140.5193]],["小国町","2/9/3520/6401",[38.0616,139.7434]],["遊佐町","2/9/3530/6461",[39.0148,139.9087]]],
+  "福島県":[["福島市","2/10/3610/7201",[37.7608,140.4747]],["会津若松市","2/10/3630/7202",[37.4944,139.9296]],["郡山市","2/10/3610/7203",[37.4004,140.3596]],["いわき市","2/10/3620/7204",[37.0505,140.8877]],["相馬市","2/10/3620/7209",[37.7973,140.9189]],["只見町","2/10/3630/7367",[37.3487,139.3158]],["白河市","2/10/3610/7205",[37.1263,140.211]],["須賀川市","2/10/3610/7207",[37.2869,140.3726]],["喜多方市","2/10/3630/7208",[37.6513,139.8747]],["田村市","2/10/3610/7211",[37.4406,140.5763]],["南会津町","2/10/3630/7368",[37.2004,139.7739]],["飯舘村","2/10/3620/7564",[37.679,140.7352]]],
+  "茨城県":[["水戸市","3/11/4010/8201",[36.3659,140.4716]],["日立市","3/11/4010/8202",[36.5992,140.6506]],["土浦市","3/11/4020/8203",[36.0784,140.2042]],["鹿嶋市","3/11/4020/8222",[35.9657,140.6448]],["古河市","3/11/4020/8204",[36.1782,139.755]],["取手市","3/11/4020/8217",[35.9115,140.0504]],["つくば市","3/11/4020/8220",[36.0836,140.0764]],["常陸太田市","3/11/4010/8212",[36.5383,140.5311]],["牛久市","3/11/4020/8219",[35.9794,140.1496]],["笠間市","3/11/4010/8216",[36.3452,140.3043]],["北茨城市","3/11/4010/8215",[36.8019,140.751]],["筑西市","3/11/4020/8227",[36.3053,139.9794]]],
+  "栃木県":[["宇都宮市","3/12/4110/9201",[36.5551,139.8826]],["足利市","3/12/4110/9202",[36.3401,139.4498]],["佐野市","3/12/4110/9204",[36.3145,139.5784]],["日光市","3/12/4120/9206",[36.72,139.6976]],["真岡市","3/12/4110/9209",[36.4405,140.0125]],["大田原市","3/12/4120/9210",[36.8709,140.0158]],["那須塩原市","3/12/4120/9213",[36.9617,140.0461]],["栃木市","3/12/4110/9203",[36.3824,139.7341]],["鹿沼市","3/12/4110/9205",[36.5667,139.745]],["小山市","3/12/4110/9208",[36.3145,139.8008]],["矢板市","3/12/4120/9211",[36.8067,139.9242]],["益子町","3/12/4110/9342",[36.4674,140.0934]]],
+  "群馬県":[["前橋市","3/13/4210/10201",[36.3895,139.0635]],["高崎市","3/13/4210/10202",[36.322,139.0033]],["太田市","3/13/4210/10205",[36.2912,139.3755]],["館林市","3/13/4210/10207",[36.2448,139.5423]],["草津町","3/13/4220/10426",[36.6206,138.5961]],["みなかみ町","3/13/4220/10449",[36.6787,138.9991]],["伊勢崎市","3/13/4210/10204",[36.3114,139.1967]],["渋川市","3/13/4210/10208",[36.4894,139.0006]],["富岡市","3/13/4210/10210",[36.2598,138.8895]],["桐生市","3/13/4210/10203",[36.4057,139.3308]],["沼田市","3/13/4220/10206",[36.644,139.0428]],["藤岡市","3/13/4210/10209",[36.2586,139.0747]]],
+  "埼玉県":[["さいたま市","3/14/4310/11100",[35.8617,139.6457]],["川越市","3/14/4310/11201",[35.9251,139.4858]],["熊谷市","3/14/4320/11202",[36.1472,139.3886]],["越谷市","3/14/4310/11222",[35.8906,139.791]],["秩父市","3/14/4330/11207",[35.9916,139.0853]],["所沢市","3/14/4310/11208",[35.7996,139.4687]],["川口市","3/14/4310/11203",[35.8067,139.7234]],["春日部市","3/14/4310/11214",[35.974,139.7548]],["本庄市","3/14/4320/11211",[36.2437,139.1905]],["東松山市","3/14/4320/11212",[36.0422,139.4]],["上尾市","3/14/4310/11219",[35.9774,139.5932]],["久喜市","3/14/4320/11232",[36.0622,139.6669]]],
+  "千葉県":[["千葉市","3/15/4510/12100",[35.607,140.1061]],["銚子市","3/15/4520/12202",[35.7347,140.8266]],["館山市","3/15/4530/12205",[34.9965,139.87]],["成田市","3/15/4510/12211",[35.7767,140.3183]],["浦安市","3/15/4510/12227",[35.6532,139.902]],["勝浦市","3/15/4530/12218",[35.1522,140.3209]],["船橋市","3/15/4510/12204",[35.6947,139.9825]],["市原市","3/15/4510/12219",[35.4981,140.1156]],["木更津市","3/15/4530/12206",[35.3812,139.9249]],["鴨川市","3/15/4530/12223",[35.1141,140.099]],["香取市","3/15/4520/12236",[35.8977,140.4993]],["九十九里町","3/15/4520/12403",[35.535,140.4404]]],
+  "東京都":[["千代田区","3/16/4410/13101",[35.6939,139.7536]],["新宿区","3/16/4410/13104",[35.6939,139.7036]],["世田谷区","3/16/4410/13112",[35.6459,139.6532]],["三鷹市","3/16/4410/13204",[35.6833,139.5598]],["八王子市","3/16/4410/13201",[35.6667,139.3158]],["青梅市","3/16/4410/13205",[35.788,139.2758]],["大島町","3/16/4420/13361",[34.7502,139.3555]],["八丈町","3/16/4430/13401",[33.1092,139.7915]],["小笠原村","3/16/4440/13421",[27.0943,142.1919]],["練馬区","3/16/4410/13120",[35.7356,139.6518]],["台東区","3/16/4410/13106",[35.7126,139.7797]],["品川区","3/16/4410/13109",[35.609,139.7302]],["町田市","3/16/4410/13209",[35.5466,139.4386]],["立川市","3/16/4410/13202",[35.7139,139.4078]]],
+  "神奈川県":[["横浜市","3/17/4610/14100",[35.4503,139.6342]],["川崎市","3/17/4610/14130",[35.5309,139.703]],["藤沢市","3/17/4610/14205",[35.3389,139.4912]],["小田原市","3/17/4620/14206",[35.2647,139.1522]],["厚木市","3/17/4620/14212",[35.4431,139.3625]],["箱根町","3/17/4620/14382",[35.2324,139.1069]],["横須賀市","3/17/4610/14201",[35.2815,139.6722]],["相模原市","3/17/4620/14150",[35.5714,139.3733]],["平塚市","3/17/4610/14203",[35.3352,139.3496]],["鎌倉市","3/17/4610/14204",[35.3192,139.5469]],["湯河原町","3/17/4620/14384",[35.1478,139.1083]],["三浦市","3/17/4610/14210",[35.1442,139.6208]]],
+  "新潟県":[["新潟市","4/18/5410/15100",[37.9161,139.0365]],["長岡市","4/18/5420/15202",[37.4465,138.8515]],["糸魚川市","4/18/5430/15216",[37.0391,137.8627]],["上越市","4/18/5430/15222",[37.1479,138.2361]],["佐渡市","4/18/5440/15224",[38.0186,138.368]],["魚沼市","4/18/5420/15225",[37.2364,138.9638]],["燕市","4/18/5410/15213",[37.6732,138.8821]],["三条市","4/18/5420/15204",[37.6364,138.9617]],["柏崎市","4/18/5420/15205",[37.365,138.558]],["新発田市","4/18/5410/15206",[37.948,139.3271]],["村上市","4/18/5410/15212",[38.2242,139.48]],["湯沢町","4/18/5420/15461",[36.934,138.8175]]],
+  "富山県":[["富山市","4/19/5510/16201",[36.6959,137.2137]],["高岡市","4/19/5520/16202",[36.7541,137.0257]],["黒部市","4/19/5510/16207",[36.8715,137.448]],["南砺市","4/19/5520/16210",[36.5575,136.8754]],["上市町","4/19/5510/16322",[36.6983,137.3625]],["立山町","4/19/5510/16323",[36.6635,137.3137]],["魚津市","4/19/5510/16204",[36.8274,137.4091]],["氷見市","4/19/5520/16205",[36.856,136.9728]],["滑川市","4/19/5510/16206",[36.7644,137.3411]],["砺波市","4/19/5520/16208",[36.6475,136.9622]],["小矢部市","4/19/5520/16209",[36.6756,136.8686]],["射水市","4/19/5520/16211",[36.7305,137.0754]]],
+  "石川県":[["金沢市","4/20/5610/17201",[36.5611,136.6565]],["輪島市","4/20/5620/17204",[37.3906,136.8992]],["珠洲市","4/20/5620/17205",[37.4364,137.2605]],["羽咋市","4/20/5620/17207",[36.8936,136.7789]],["白山市","4/20/5610/17210",[36.5144,136.5656]],["能美市","4/20/5610/17211",[36.447,136.5542]],["七尾市","4/20/5620/17202",[37.0431,136.9672]],["小松市","4/20/5610/17203",[36.4086,136.4456]],["加賀市","4/20/5610/17206",[36.3028,136.315]],["野々市市","4/20/5610/17212",[36.5197,136.6097]],["津幡町","4/20/5610/17361",[36.6688,136.7288]],["能登町","4/20/5620/17463",[37.3104,137.1478]]],
+  "福井県":[["福井市","4/21/5710/18201",[36.0641,136.2196]],["敦賀市","4/21/5720/18202",[35.6456,136.0554]],["小浜市","4/21/5720/18204",[35.4956,135.7467]],["大野市","4/21/5710/18205",[35.9798,136.4875]],["越前市","4/21/5710/18209",[35.9039,136.169]],["坂井市","4/21/5710/18210",[36.1669,136.2317]],["勝山市","4/21/5710/18206",[36.0608,136.5006]],["南越前町","4/21/5710/18404",[35.835,136.1944]],["美浜町","4/21/5720/18442",[35.6006,135.9406]],["高浜町","4/21/5720/18481",[35.4879,135.5463]],["おおい町","4/21/5720/18483",[35.4811,135.6178]],["鯖江市","4/21/5710/18207",[35.9567,136.1844]]],
+  "山梨県":[["甲府市","3/22/4910/19201",[35.6622,138.5683]],["北杜市","3/22/4910/19209",[35.7765,138.4236]],["笛吹市","3/22/4910/19211",[35.6473,138.6398]],["上野原市","3/22/4920/19212",[35.6303,139.1086]],["富士吉田市","3/22/4920/19202",[35.4875,138.8079]],["山中湖村","3/22/4920/19425",[35.4106,138.8611]],["中央市","3/22/4910/19214",[35.5999,138.5168]],["山梨市","3/22/4910/19205",[35.6933,138.6872]],["大月市","3/22/4920/19206",[35.6106,138.94]],["韮崎市","3/22/4910/19207",[35.7089,138.4464]],["甲州市","3/22/4910/19213",[35.7042,138.7294]],["早川町","3/22/4910/19364",[35.4128,138.363]]],
+  "長野県":[["長野市","3/23/4810/20201",[36.6485,138.1948]],["松本市","3/23/4820/20202",[36.2381,137.972]],["飯田市","3/23/4830/20205",[35.515,137.8215]],["軽井沢町","3/23/4820/20321",[36.3483,138.597]],["伊那市","3/23/4830/20209",[35.8275,137.9539]],["塩尻市","3/23/4820/20215",[36.115,137.9536]],["飯山市","3/23/4810/20213",[36.8517,138.3656]],["佐久市","3/23/4820/20217",[36.2489,138.4769]],["安曇野市","3/23/4820/20220",[36.3039,137.9058]],["辰野町","3/23/4830/20382",[35.9825,137.9875]],["阿南町","3/23/4830/20404",[35.3236,137.8161]],["白馬村","3/23/4810/20485",[36.6983,137.8622]]],
+  "岐阜県":[["岐阜市","5/24/5210/21201",[35.4262,136.7599]],["高山市","5/24/5220/21203",[36.146,137.2522]],["多治見市","5/24/5210/21204",[35.3328,137.1322]],["中津川市","5/24/5210/21206",[35.4875,137.5005]],["下呂市","5/24/5220/21220",[35.8058,137.2442]],["大垣市","5/24/5210/21202",[35.3599,136.6128]],["関市","5/24/5210/21205",[35.4958,136.9178]],["各務原市","5/24/5210/21213",[35.3986,136.8485]],["飛騨市","5/24/5220/21217",[36.2383,137.1861]],["郡上市","5/24/5210/21219",[35.7486,136.9644]],["海津市","5/24/5210/21221",[35.2205,136.6371]],["本巣市","5/24/5210/21218",[35.4554,136.6659]]],
+  "静岡県":[["静岡市","5/25/5010/22100",[34.9752,138.3833]],["浜松市","5/25/5040/22130",[34.7108,137.7263]],["熱海市","5/25/5020/22205",[35.0964,139.0717]],["三島市","5/25/5030/22206",[35.1185,138.9186]],["掛川市","5/25/5040/22213",[34.7688,137.9984]],["下田市","5/25/5020/22219",[34.6987,138.9387]],["沼津市","5/25/5030/22203",[35.0956,138.8636]],["富士宮市","5/25/5030/22207",[35.222,138.6216]],["御殿場市","5/25/5030/22215",[35.3087,138.9346]],["焼津市","5/25/5010/22212",[34.8672,138.3228]],["磐田市","5/25/5040/22211",[34.7179,137.8515]],["川根本町","5/25/5010/22429",[35.0469,138.0817]]],
+  "愛知県":[["名古屋市","5/26/5110/23100",[35.1814,136.9066]],["豊橋市","5/26/5120/23201",[34.7692,137.3914]],["岡崎市","5/26/5110/23202",[34.9548,137.1731]],["一宮市","5/26/5110/23203",[35.3038,136.803]],["豊田市","5/26/5110/23211",[35.0826,137.1562]],["新城市","5/26/5120/23221",[34.8989,137.4978]],["安城市","5/26/5110/23212",[34.9586,137.0803]],["蒲郡市","5/26/5120/23214",[34.8264,137.2197]],["愛西市","5/26/5110/23232",[35.1531,136.7281]],["春日井市","5/26/5110/23206",[35.2475,136.9722]],["西尾市","5/26/5110/23213",[34.8619,137.062]],["常滑市","5/26/5110/23216",[34.8961,136.8545]]],
+  "三重県":[["津市","5/27/5310/24201",[34.7186,136.5057]],["伊勢市","5/27/5320/24203",[34.4875,136.7093]],["松阪市","5/27/5310/24204",[34.578,136.5276]],["桑名市","5/27/5310/24205",[35.0622,136.6839]],["鈴鹿市","5/27/5310/24207",[34.8819,136.5842]],["伊賀市","5/27/5310/24216",[34.7498,136.1423]],["四日市市","5/27/5310/24202",[34.9651,136.6245]],["尾鷲市","5/27/5320/24209",[34.0708,136.191]],["熊野市","5/27/5320/24212",[33.8886,136.1003]],["志摩市","5/27/5320/24215",[34.3282,136.8297]],["菰野町","5/27/5310/24341",[35.02,136.5075]],["南伊勢町","5/27/5320/24472",[34.3521,136.7037]]],
+  "滋賀県":[["大津市","6/28/6010/25201",[35.0178,135.8547]],["彦根市","6/28/6020/25202",[35.2744,136.2597]],["甲賀市","6/28/6010/25209",[34.9661,136.1663]],["高島市","6/28/6020/25212",[35.3531,136.0358]],["米原市","6/28/6020/25214",[35.315,136.2914]],["長浜市","6/28/6020/25203",[35.3808,136.2784]],["東近江市","6/28/6010/25213",[35.1126,136.2076]],["近江八幡市","6/28/6010/25204",[35.1282,136.0977]],["草津市","6/28/6010/25206",[35.0132,135.96]],["栗東市","6/28/6010/25208",[35.0217,135.9981]],["日野町","6/28/6010/25383",[35.0181,136.2461]],["多賀町","6/28/6020/25443",[35.2221,136.2922]]],
+  "京都府":[["京都市","6/29/6110/26100",[35.0117,135.7681]],["福知山市","6/29/6120/26201",[35.2967,135.1264]],["舞鶴市","6/29/6120/26202",[35.4747,135.3861]],["宇治市","6/29/6110/26204",[34.8844,135.7997]],["京田辺市","6/29/6110/26211",[34.8144,135.7677]],["京丹後市","6/29/6120/26212",[35.6242,135.0611]],["城陽市","6/29/6110/26207",[34.8531,135.78]],["綾部市","6/29/6120/26203",[35.2989,135.2586]],["亀岡市","6/29/6110/26206",[35.0134,135.5736]],["宮津市","6/29/6120/26205",[35.5356,135.1956]],["精華町","6/29/6110/26366",[34.7608,135.7858]],["京丹波町","6/29/6110/26407",[35.17,135.4193]]],
+  "大阪府":[["大阪市","6/30/6200/27100",[34.6939,135.5022]],["吹田市","6/30/6200/27205",[34.7595,135.5169]],["枚方市","6/30/6200/27210",[34.8144,135.6508]],["茨木市","6/30/6200/27211",[34.8164,135.5686]],["東大阪市","6/30/6200/27227",[34.6794,135.6008]],["堺市","6/30/6200/27140",[34.5733,135.4831]],["岸和田市","6/30/6200/27202",[34.4606,135.3709]],["泉佐野市","6/30/6200/27213",[34.4068,135.3274]],["富田林市","6/30/6200/27214",[34.4995,135.5972]],["高槻市","6/30/6200/27207",[34.846,135.6173]],["箕面市","6/30/6200/27220",[34.8269,135.4706]],["松原市","6/30/6200/27217",[34.5781,135.5519]]],
+  "兵庫県":[["姫路市","6/31/6310/28201",[34.8153,134.6856]],["神戸市","6/31/6310/28100",[34.6894,135.1958]],["明石市","6/31/6310/28203",[34.6431,134.9976]],["加古川市","6/31/6310/28210",[34.7569,134.8413]],["豊岡市","6/31/6320/28209",[35.5446,134.8202]],["西宮市","6/31/6310/28204",[34.7377,135.3418]],["洲本市","6/31/6310/28205",[34.3428,134.8954]],["朝来市","6/31/6320/28225",[35.3399,134.8527]],["赤穂市","6/31/6310/28212",[34.755,134.3903]],["香美町","6/31/6320/28585",[35.6322,134.6292]],["宝塚市","6/31/6310/28214",[34.8,135.3603]],["福崎町","6/31/6310/28443",[34.9503,134.7602]]],
+  "奈良県":[["奈良市","6/32/6410/29201",[34.685,135.8047]],["宇陀市","6/32/6410/29212",[34.528,135.9523]],["斑鳩町","6/32/6410/29344",[34.6089,135.7306]],["明日香村","6/32/6410/29402",[34.4705,135.8125]],["葛城市","6/32/6410/29211",[34.4892,135.7267]],["十津川村","6/32/6420/29449",[33.9886,135.7925]],["大和高田市","6/32/6410/29202",[34.5158,135.7374]],["桜井市","6/32/6410/29206",[34.5188,135.8427]],["五條市","6/32/6410/29207",[34.3564,135.6956]],["生駒市","6/32/6410/29209",[34.6919,135.7006]],["曽爾村","6/32/6420/29385",[34.5107,136.1247]],["吉野町","6/32/6410/29441",[34.396,135.8576]]],
+  "和歌山県":[["和歌山市","6/33/6510/30201",[34.2306,135.1708]],["橋本市","6/33/6510/30203",[34.3147,135.6053]],["田辺市","6/33/6520/30206",[33.7291,135.3889]],["新宮市","6/33/6520/30207",[33.7241,135.9925]],["白浜町","6/33/6520/30401",[33.6782,135.3481]],["串本町","6/33/6520/30428",[33.4857,135.787]],["海南市","6/33/6510/30202",[34.1575,135.2397]],["紀の川市","6/33/6510/30208",[34.2698,135.3627]],["高野町","6/33/6510/30344",[34.2161,135.5865]],["由良町","6/33/6510/30383",[33.9593,135.1182]],["印南町","6/33/6510/30390",[33.8196,135.2227]],["日高川町","6/33/6510/30392",[33.9117,135.1861]]],
+  "鳥取県":[["鳥取市","7/34/6910/31201",[35.4945,134.2222]],["米子市","7/34/6920/31202",[35.4282,133.3309]],["倉吉市","7/34/6920/31203",[35.4301,133.8256]],["智頭町","7/34/6910/31328",[35.265,134.2267]],["三朝町","7/34/6920/31364",[35.4085,133.8623]],["大山町","7/34/6920/31386",[35.5108,133.4961]],["伯耆町","7/34/6920/31390",[35.3853,133.4075]],["日南町","7/34/6920/31401",[35.1633,133.3062]],["境港市","7/34/6920/31204",[35.5396,133.2316]],["岩美町","7/34/6910/31302",[35.576,134.3321]],["八頭町","7/34/6910/31329",[35.4092,134.2505]],["琴浦町","7/34/6920/31371",[35.4951,133.6934]]],
+  "島根県":[["松江市","7/35/6810/32201",[35.4678,133.0485]],["浜田市","7/35/6820/32202",[34.8992,132.08]],["津和野町","7/35/6820/32501",[34.542,131.8351]],["隠岐の島町","7/35/6830/32528",[36.2134,133.3118]],["出雲市","7/35/6810/32203",[35.367,132.7547]],["大田市","7/35/6820/32205",[35.1922,132.4997]],["奥出雲町","7/35/6810/32343",[35.1975,133.0025]],["吉賀町","7/35/6820/32505",[34.3536,131.935]],["西ノ島町","7/35/6830/32526",[36.0918,133.0135]],["安来市","7/35/6810/32206",[35.4309,133.2511]],["知夫村","7/35/6830/32527",[36.0139,133.0395]],["益田市","7/35/6820/32204",[34.6749,131.8429]]],
+  "岡山県":[["岡山市","7/36/6610/33100",[34.6552,133.9198]],["倉敷市","7/36/6610/33202",[34.585,133.7719]],["津山市","7/36/6620/33203",[35.0691,134.0045]],["総社市","7/36/6610/33208",[34.6726,133.7467]],["玉野市","7/36/6610/33204",[34.4919,133.9458]],["真庭市","7/36/6620/33214",[35.0756,133.7527]],["笠岡市","7/36/6610/33205",[34.5071,133.5074]],["瀬戸内市","7/36/6610/33212",[34.665,134.0928]],["備前市","7/36/6610/33211",[34.7452,134.1888]],["高梁市","7/36/6610/33209",[34.791,133.6168]],["赤磐市","7/36/6610/33213",[34.7554,134.0188]],["井原市","7/36/6610/33207",[34.5978,133.4639]]],
+  "広島県":[["広島市","7/37/6710/34100",[34.3853,132.4553]],["呉市","7/37/6710/34202",[34.2487,132.5654]],["福山市","7/37/6710/34207",[34.4858,133.3625]],["庄原市","7/37/6720/34210",[34.8577,133.0172]],["大竹市","7/37/6710/34211",[34.2379,132.2223]],["安芸太田町","7/37/6720/34368",[34.5768,132.2271]],["東広島市","7/37/6710/34212",[34.4264,132.7433]],["江田島市","7/37/6710/34215",[34.175,132.4622]],["尾道市","7/37/6710/34205",[34.4092,133.2056]],["竹原市","7/37/6710/34203",[34.3412,132.9053]],["廿日市市","7/37/6710/34213",[34.3486,132.3315]],["三次市","7/37/6720/34209",[34.8055,132.8517]]],
+  "山口県":[["下関市","7/38/8110/35201",[33.9573,130.941]],["山口市","7/38/8120/35203",[34.1778,131.473]],["萩市","7/38/8140/35204",[34.4081,131.3992]],["柳井市","7/38/8130/35212",[33.9639,132.1017]],["周南市","7/38/8120/35215",[34.0557,131.8066]],["防府市","7/38/8120/35206",[34.0514,131.5628]],["岩国市","7/38/8130/35208",[34.1666,132.2188]],["長門市","7/38/8140/35211",[34.3706,131.1826]],["美祢市","7/38/8140/35213",[34.1667,131.2062]],["下松市","7/38/8120/35207",[34.015,131.8703]],["宇部市","7/38/8110/35202",[33.9518,131.2473]],["周防大島町","7/38/8130/35305",[33.9275,132.1953]]],
+  "徳島県":[["徳島市","8/39/7110/36201",[34.0701,134.5547]],["鳴門市","8/39/7110/36202",[34.1729,134.6089]],["阿南市","8/39/7120/36204",[33.9218,134.6595]],["美波町","8/39/7120/36387",[33.7346,134.5355]],["三好市","8/39/7110/36208",[34.0264,133.8071]],["海陽町","8/39/7120/36388",[33.602,134.352]],["小松島市","8/39/7110/36203",[34.0047,134.5907]],["美馬市","8/39/7110/36207",[34.0538,134.1697]],["那賀町","8/39/7120/36368",[33.8574,134.4966]],["松茂町","8/39/7110/36401",[34.1338,134.5806]],["阿波市","8/39/7110/36206",[34.1021,134.2975]],["吉野川市","8/39/7110/36205",[34.0664,134.3586]]],
+  "香川県":[["高松市","8/40/7200/37201",[34.3428,134.0465]],["坂出市","8/40/7200/37203",[34.3167,133.8605]],["丸亀市","8/40/7200/37202",[34.2899,133.7987]],["観音寺市","8/40/7200/37205",[34.1285,133.6629]],["さぬき市","8/40/7200/37206",[34.3253,134.1721]],["土庄町","8/40/7200/37322",[34.4867,134.1886]],["琴平町","8/40/7200/37403",[34.1914,133.8233]],["善通寺市","8/40/7200/37204",[34.2272,133.7872]],["小豆島町","8/40/7200/37324",[34.4797,134.3089]],["東かがわ市","8/40/7200/37207",[34.2438,134.3588]],["三豊市","8/40/7200/37208",[34.1827,133.7151]],["宇多津町","8/40/7200/37386",[34.3103,133.8255]]],
+  "愛媛県":[["松山市","8/41/7310/38201",[33.8392,132.7656]],["宇和島市","8/41/7330/38203",[33.2233,132.5609]],["新居浜市","8/41/7320/38205",[33.9603,133.2834]],["今治市","8/41/7320/38202",[34.0662,132.9978]],["大洲市","8/41/7330/38207",[33.5062,132.5445]],["西条市","8/41/7320/38206",[33.9195,133.1811]],["四国中央市","8/41/7320/38213",[33.9806,133.55]],["久万高原町","8/41/7310/38386",[33.6556,132.9017]],["伊予市","8/41/7310/38210",[33.7577,132.7038]],["八幡浜市","8/41/7330/38204",[33.4629,132.4234]],["伊方町","8/41/7330/38442",[33.4886,132.3542]],["砥部町","8/41/7310/38402",[33.7492,132.7923]]],
+  "高知県":[["高知市","8/42/7410/39201",[33.5587,133.5311]],["室戸市","8/42/7420/39202",[33.2899,134.152]],["須崎市","8/42/7410/39206",[33.4007,133.283]],["四万十市","8/42/7430/39210",[32.9914,132.9337]],["土佐清水市","8/42/7430/39209",[32.7816,132.9549]],["東洋町","8/42/7420/39301",[33.528,134.2801]],["南国市","8/42/7410/39204",[33.5757,133.6415]],["宿毛市","8/42/7430/39208",[32.934,132.702]],["四万十町","8/42/7430/39412",[33.2116,133.137]],["安芸市","8/42/7420/39203",[33.5164,133.9058]],["土佐町","8/42/7410/39363",[33.737,133.5318]],["檮原町","8/42/7430/39405",[33.3922,132.927]]],
+  "福岡県":[["北九州市","9/43/8220/40100",[33.8834,130.8752]],["福岡市","9/43/8210/40130",[33.59,130.4017]],["久留米市","9/43/8240/40203",[33.3192,130.5084]],["飯塚市","9/43/8230/40205",[33.6466,130.6911]],["宗像市","9/43/8210/40220",[33.8056,130.5406]],["大牟田市","9/43/8240/40202",[33.0303,130.4461]],["太宰府市","9/43/8210/40221",[33.5128,130.5239]],["八女市","9/43/8240/40210",[33.2114,130.5582]],["行橋市","9/43/8220/40213",[33.7288,130.983]],["直方市","9/43/8230/40204",[33.744,130.7296]],["朝倉市","9/43/8240/40228",[33.4136,130.6597]],["嘉麻市","9/43/8230/40227",[33.5984,130.7192]]],
+  "佐賀県":[["佐賀市","9/44/8510/41201",[33.2635,130.3009]],["唐津市","9/44/8520/41202",[33.4498,129.9677]],["武雄市","9/44/8510/41206",[33.1949,130.0216]],["鹿島市","9/44/8510/41207",[33.1038,130.0985]],["鳥栖市","9/44/8510/41203",[33.3781,130.505]],["伊万里市","9/44/8520/41205",[33.2647,129.8808]],["神埼市","9/44/8510/41210",[33.3116,130.3718]],["白石町","9/44/8510/41425",[33.181,130.1435]],["嬉野市","9/44/8510/41209",[33.1278,130.06]],["多久市","9/44/8510/41204",[33.2886,130.1103]],["小城市","9/44/8510/41208",[33.2737,130.2168]],["みやき町","9/44/8510/41346",[33.3246,130.4544]]],
+  "長崎県":[["長崎市","9/45/8410/42201",[32.7495,129.8798]],["佐世保市","9/45/8420/42202",[33.1799,129.7151]],["諫早市","9/45/8410/42204",[32.8434,130.0532]],["対馬市","9/45/8430/42209",[34.2028,129.2875]],["五島市","9/45/8440/42211",[32.6958,128.8409]],["島原市","9/45/8410/42203",[32.788,130.3702]],["西海市","9/45/8410/42212",[32.9331,129.6431]],["大村市","9/45/8410/42205",[32.9,129.9583]],["平戸市","9/45/8420/42207",[33.368,129.5537]],["松浦市","9/45/8420/42208",[33.341,129.7091]],["壱岐市","9/45/8430/42210",[33.75,129.6913]],["雲仙市","9/45/8410/42213",[32.835,130.1875]]],
+  "熊本県":[["熊本市","9/46/8610/43100",[32.8033,130.7081]],["人吉市","9/46/8640/43203",[32.2056,130.7602]],["阿蘇市","9/46/8620/43214",[32.9521,131.1213]],["天草市","9/46/8630/43215",[32.4589,130.1935]],["八代市","9/46/8610/43202",[32.5075,130.6018]],["水俣市","9/46/8630/43205",[32.2118,130.4086]],["荒尾市","9/46/8610/43204",[32.9867,130.4333]],["玉名市","9/46/8610/43206",[32.9353,130.5629]],["宇城市","9/46/8610/43213",[32.6478,130.6844]],["菊池市","9/46/8610/43210",[32.9797,130.8132]],["山鹿市","9/46/8610/43208",[33.0176,130.6914]],["合志市","9/46/8610/43216",[32.886,130.7897]]],
+  "大分県":[["大分市","9/47/8310/44201",[33.2394,131.6097]],["別府市","9/47/8310/44202",[33.2847,131.4911]],["中津市","9/47/8320/44203",[33.5983,131.1883]],["日田市","9/47/8330/44204",[33.3211,130.9414]],["佐伯市","9/47/8340/44205",[32.9598,131.9]],["竹田市","9/47/8330/44208",[32.9735,131.3982]],["宇佐市","9/47/8320/44211",[33.5323,131.3503]],["由布市","9/47/8310/44213",[33.1801,131.4268]],["国東市","9/47/8320/44214",[33.5633,131.7323]],["臼杵市","9/47/8310/44206",[33.1258,131.8047]],["杵築市","9/47/8310/44210",[33.417,131.6161]],["豊後大野市","9/47/8340/44212",[32.9776,131.5841]]],
+  "宮崎県":[["宮崎市","9/48/8710/45201",[31.9077,131.4203]],["都城市","9/48/8730/45202",[31.7196,131.0614]],["延岡市","9/48/8720/45203",[32.5822,131.6651]],["日南市","9/48/8710/45204",[31.6018,131.3788]],["小林市","9/48/8730/45205",[31.9968,130.973]],["高千穂町","9/48/8740/45441",[32.7117,131.3078]],["美郷町","9/48/8740/45431",[32.4402,131.4232]],["綾町","9/48/8710/45383",[31.9991,131.2529]],["日向市","9/48/8720/45206",[32.4225,131.6244]],["串間市","9/48/8710/45207",[31.4647,131.2286]],["西都市","9/48/8720/45208",[32.1079,131.401]],["えびの市","9/48/8730/45209",[32.0456,130.8111]]],
+  "鹿児島県":[["鹿児島市","9/49/8810/46201",[31.5969,130.557]],["鹿屋市","9/49/8820/46203",[31.3783,130.8522]],["奄美市","9/49/1000/46222",[28.3777,129.4938]],["薩摩川内市","9/49/8810/46215",[31.8133,130.3042]],["屋久島町","9/49/8830/46505",[30.3902,130.6511]],["西之表市","9/49/8830/46213",[30.7324,130.997]],["指宿市","9/49/8810/46210",[31.2528,130.6331]],["霧島市","9/49/8810/46218",[31.7409,130.7633]],["志布志市","9/49/8820/46221",[31.4775,131.0998]],["枕崎市","9/49/8810/46204",[31.2728,130.2969]],["姶良市","9/49/8810/46225",[31.7284,130.6277]],["日置市","9/49/8810/46216",[31.6337,130.4024]]],
+  "沖縄県":[["那覇市","10/50/9110/47201",[26.2124,127.6791]],["石垣市","10/50/9410/47207",[24.3444,124.1852]],["名護市","10/50/9120/47209",[26.5917,127.9775]],["宮古島市","10/50/9300/47214",[24.79,125.2948]],["南大東村","10/50/9200/47357",[25.8288,131.2321]],["久米島町","10/50/9130/47361",[26.3407,126.8049]],["沖縄市","10/50/9110/47211",[26.3342,127.8056]],["うるま市","10/50/9110/47213",[26.3788,127.8582]],["浦添市","10/50/9110/47208",[26.2457,127.7218]],["国頭村","10/50/9120/47301",[26.7457,128.1783]],["与那国町","10/50/9420/47382",[24.468,123.0046]],["糸満市","10/50/9110/47210",[26.1235,127.6658]]]
+};
+const SLOTS=[["morning","朝"],["noon","昼"],["night","夜"]];
+// tenki.jpに合わせた時間のとり方（10/27〜29の予報で確認）：朝＝7時ごろ、昼＝10〜15時でいちばん高い気温、夜＝18〜24時でいちばん低い気温
+const SLOT_HINT={morning:"7時ごろ",noon:"10〜15時の最高",night:"18〜24時の最低"};
+const TONES=["--t1","--t2","--t3","--t4","--t5","--t6","--t7","--t8"];
+const LIMITS=[-15,40];
+(function(){const opt=(l,v)=>`<option value="${v}">${l}${v?`（${Math.abs(v)}℃${v<0?"寒く":"暑く"}見る）`:""}</option>`;
+  document.getElementById("adj").innerHTML=RULES.adjust.feel.map(x=>opt(x.label,x.value)).join("");
+  document.getElementById("adj").value="0";})();
+const IDX=RULES.index.map(x=>[x.index,x.temp,x.label]);
+document.getElementById("ticks").innerHTML=RULES.bands.map((b,i)=>`<span>${i===0?"〜"+b.below:RULES.bands[i-1].below+(i===7?"℃":"")}</span>`).join("");
+const $=id=>document.getElementById(id);
+
+const state={mode:"temp",idx:{morning:50,noon:70,night:50},t:{morning:14,noon:25,night:18},pref:"兵庫県",city:"神戸市",
+  brands:{outer:"muji",tops:"uniqlo",inner:"muji",bottoms:"gu"},adj:0,h:{morning:60,noon:60,night:60},v:{morning:2,noon:2,night:2},where:{morning:"out",noon:"out",night:"out"},shift:0,edited:false};
+
+function load(){try{const s=JSON.parse(localStorage.getItem("fukuerabi")||"null");if(!s)return;
+  Object.assign(state,s,{t:Object.assign({},state.t,s.t||{}),idx:Object.assign({},state.idx,s.idx||{}),brands:Object.assign({},state.brands,s.brands||{}),where:Object.assign({},state.where,s.where||{}),h:Object.assign({},state.h,s.h||{}),v:Object.assign({},state.v,s.v||{})});
+  delete state.wind;delete state.hum;
+  delete state.brand;state.shift=0;PARTS.forEach(([k])=>{if(!BRANDS[state.brands[k]])state.brands[k]="muji";});}catch(e){}}
+function save(){try{const c=Object.assign({},state);delete c.shift;localStorage.setItem("fukuerabi",JSON.stringify(c));}catch(e){}}
+
+const idxRow=v=>IDX.find(x=>x[0]===Number(v))||IDX[5];
+const getT=k=>state.mode==="index"?idxRow(state.idx[k])[1]:state.t[k];
+const WHERE=[["out","外"],["cool","室内・冷房"],["warm","室内・暖房"],["none","室内・空調なし"]];
+// 体感温度（ステッドマンの式）：気温・湿度・風速から計算。外は風あり、室内は風なし
+function apparent(T,H,V){const e=H/100*6.105*Math.exp(17.27*T/(237.7+T));return T+0.33*e-0.70*V-4.0;}
+const hOf=k=>Number(state.h[k]??RULES.adjust.apparent.default_humidity),vOf=k=>Number(state.v[k]??RULES.adjust.apparent.default_wind);
+// 場所：冷房の室内＝約24℃まで下がる、暖房の室内＝約22℃まで上がる、空調なしの室内＝風なしで計算
+function envT(k,t){const w=state.where[k]||"out",P=RULES.adjust.place;
+  if(w==="cool")return Math.min(t,P.cool);
+  if(w==="warm")return Math.max(t,P.warm);
+  if(w==="none")return apparent(t,hOf(k),0)+P.none;
+  return apparent(t,hOf(k),vOf(k));}
+const felt=(t,k)=>Math.round(envT(k,t))+Number(state.adj);
+const whereName=k=>WHERE.find(x=>x[0]===(state.where[k]||"out"))[1];
+function bandOf(t){for(let i=0;i<BANDS.length;i++)if(t<BANDS[i].max)return i;return BANDS.length-1;}
+const clampB=b=>Math.max(0,Math.min(7,b));
+const item=(part,b)=>BRANDS[state.brands[part]].items[clampB(b)][PARTS.find(x=>x[0]===part)[2]];
+const bname=part=>BRANDS[state.brands[part]].name;
+function idxFromT(t){const L=RULES.index;for(const x of L){if(t<x.below)return x.index;}return L[L.length-1].index;}
+
+/* 場所 */
+function buildPlaces(){
+  const p=$("pref");p.innerHTML=Object.keys(PLACES).map(k=>`<option>${k}</option>`).join("");
+  if(!PLACES[state.pref]){state.pref="兵庫県";state.city="神戸市";} // 最初に開いたとき・前の地点が一覧にないときは神戸市
+  p.value=state.pref;buildCities();
+}
+function buildCities(){
+  const list=PLACES[state.pref];$("city").innerHTML=list.map(([n])=>`<option>${n}</option>`).join("");
+  if(!list.some(([n])=>n===state.city))state.city=list[0][0];$("city").value=state.city;
+  const path=list.find(([n])=>n===state.city)[1];
+  $("place-sum").textContent=state.pref+" "+state.city;
+  $("lnk-fc").href="https://tenki.jp/forecast/"+path+"/";$("lnk-dress").href="https://tenki.jp/indexes/dress/"+path+"/";
+  $("lnk-fc").hidden=$("lnk-dress").hidden=!path; // tenki.jpの場所がわからない地点はリンクを出さない
+  const c=list.find(([n])=>n===state.city)[2];
+  $("om-url").textContent=c?omUrl(c[0],c[1]):"この地点は緯度・経度がありません";$("om-copy").disabled=!c;
+}
+/* 気温・指数の入力 */
+function buildTemps(){
+  const isIdx=state.mode==="index";
+  document.querySelectorAll("button[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===state.mode)));
+  $("mode-note").textContent=isIdx?"服装指数（0〜100）を入れると、目安の気温に置きかえて判定します。指数50は12〜20℃と幅が広いので、細かく出すなら気温で入れてください。":"朝は7時ごろ、昼は10〜15時の最高、夜は18〜24時の最低の気温です（tenki.jpと同じ）。";
+  const min=isIdx?0:LIMITS[0],max=isIdx?100:LIMITS[1],step=isIdx?10:1,unit=isIdx?"":"℃";
+  $("temps").innerHTML=SLOTS.map(([k,l])=>{const v=isIdx?state.idx[k]:state.t[k];
+    return `<div class="temp"><label class="label" for="n-${k}">${l}${isIdx?"の指数":""}<span class="slot-hint">${SLOT_HINT[k]}</span></label>
+      <div class="num"><input type="number" id="n-${k}" min="${min}" max="${max}" step="${step}" value="${v}"><span class="unit">${unit}</span></div>
+      <input type="range" id="r-${k}" min="${min}" max="${max}" step="${step}" value="${v}" aria-label="${l}の${isIdx?"服装指数":"気温"}">
+      <div class="hv"><label for="h-${k}">湿度（%）<input type="number" id="h-${k}" min="0" max="100" step="5" value="${hOf(k)}"></label>
+        <label for="v-${k}">風速（m/s）<input type="number" id="v-${k}" min="0" max="30" step="0.5" value="${vOf(k)}"></label></div>
+      <div class="cap" id="c-${k}"></div></div>`;}).join("");
+  SLOTS.forEach(([k])=>{
+    const n=$("n-"+k),r=$("r-"+k);
+    const set=v=>{v=Number(v);if(isNaN(v))return;v=Math.max(min,Math.min(max,Math.round(v/step)*step));
+      if(isIdx)state.idx[k]=v;else state.t[k]=v;state.edited=true;state.shift=0;r.value=v;render();};
+    n.addEventListener("change",()=>{set(n.value);n.value=isIdx?state.idx[k]:state.t[k];openSheet();});
+    n.addEventListener("input",()=>{if(n.value!==""&&!isIdx)set(n.value);});
+    r.addEventListener("input",()=>{set(r.value);n.value=r.value;});
+    [["h",0,100],["v",0,30]].forEach(([key,lo,hi])=>{const el=$(key+"-"+k);
+      el.addEventListener("change",()=>{let x=Number(el.value);if(el.value===""||isNaN(x))x=key==="h"?hOf(k):vOf(k);x=Math.max(lo,Math.min(hi,x));
+        state[key][k]=x;el.value=x;state.edited=true;state.shift=0;render();openSheet();});});
+  });
+}
+/* ブランド */
+function buildParts(){
+  $("parts").innerHTML=PARTS.map(([k,l])=>`<div class="part"><span class="label" id="pl-${k}">${l}</span><div class="pills" role="group" aria-labelledby="pl-${k}">`+
+    BRAND_KEYS.map(b=>`<button type="button" id="pb-${k}-${b}" data-part="${k}" data-brand="${b}">${BRANDS[b].name}</button>`).join("")+`</div></div>`).join("");
+  $("parts").addEventListener("click",e=>{const b=e.target.closest("button[data-part]");if(!b)return;state.brands[b.dataset.part]=b.dataset.brand;render();});
+  $("all-brands").innerHTML=BRAND_KEYS.map(b=>`<button type="button" id="all-${b}" data-all="${b}">全部${BRANDS[b].name}</button>`).join("");
+  $("all-brands").addEventListener("click",e=>{const b=e.target.closest("button[data-all]");if(!b)return;PARTS.forEach(([k])=>state.brands[k]=b.dataset.all);render();});
+}
+/* ===== 予報の読み取り =====
+   受け取れる形
+   ・ショートカットの文：12/4 7時=7°C/0.94/1.5 m/s/30%（1時間ごとに1行。最後の降水確率はなくてもよい）
+   ・Open-Meteo の結果（JSON）をそのまま：ショートカットの「URLの内容を取得」の結果をコピーしたもの
+   ・古い形：ふくえらび 朝=14/70/2 昼=25/55/3 夜=18/75/1
+   1時間ごとの値は日ごとに分け、tenki.jp の時間帯（朝7時・昼10〜15時の最高・夜18〜23時の最低）にまとめる */
+const shortName=s=>String(s).replace(/（[^）]*）/g,"");
+const escH=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const jstMD=off=>new Date(Date.now()+off*864e5).toLocaleDateString("ja-JP",{timeZone:"Asia/Tokyo",month:"numeric",day:"numeric"});
+const dayName=d=>d===jstMD(0)?"今日":d===jstMD(1)?"明日":d===jstMD(-1)?"昨日":d;
+// ショートカットに貼る Open-Meteo のURL（今日・明日の0〜23時、風速は m/s、日本時間）
+function omUrl(lat,lon){
+  return "https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+
+    "&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation_probability&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=2";
+}
+function slotsOfDay(rows,d){
+  const day1=rows.filter(r=>r.d===d);if(!day1.length)return null;
+  const one=r=>r?{t:Math.round(r.t),h:r.h==null?null:Math.round(r.h>0&&r.h<=1?r.h*100:r.h),v:r.v==null?null:Math.round(r.v*10)/10,hr:r.hr}:null;
+  const best=(list,f)=>list.length?list.reduce((a,b)=>f(b.t,a.t)?b:a):null;
+  const inR=(a,b)=>day1.filter(r=>r.hr>=a&&r.hr<=b);
+  const morning=one(day1.find(r=>r.hr===7)||day1[0]);
+  const noon=one(best(inR(10,15),(x,y)=>x>y)||best(day1,(x,y)=>x>y));
+  const night=one(best(inR(18,23),(x,y)=>x<y)||best(inR(16,23),(x,y)=>x<y)||best(day1,(x,y)=>x<y));
+  if(!morning||!noon||!night)return null;
+  const nh=inR(18,23).length,partial=!day1.some(r=>r.hr===7)||!inR(10,15).length||!nh;
+  // 傘：出かけている7〜23時でいちばん高い降水確率
+  const wet=inR(7,23).filter(r=>r.p!=null),rainTop=wet.length?wet.reduce((a,b)=>b.p>a.p?b:a):null;
+  const rain=rainTop?{p:Math.round(rainTop.p),hr:rainTop.hr}:null;
+  const ts=day1.map(r=>r.t);
+  return{d,morning,noon,night,rain,partial,lo:Math.round(Math.min(...ts)),hi:Math.round(Math.max(...ts)),
+    note:`${d}：朝${morning.hr}時・昼${noon.hr}時（10〜15時で最高）・夜${night.hr}時（18〜23時で最低${nh&&nh<6?"、"+nh+"時間分のみ":""}）${partial?"・この日は一部の時間だけ":""}`};
+}
+// 7時が入っている日を順に。7時がひとつもないときは最初の日だけ
+function daysFromRows(rows){
+  let ds=[...new Set(rows.map(r=>r.d))].filter(d=>rows.some(r=>r.d===d&&r.hr===7));
+  if(!ds.length&&rows.length)ds=[rows[0].d];
+  return ds.map(d=>slotsOfDay(rows,d)).filter(Boolean);
+}
+function parseHourly(txt){
+  // 4つ目の「/30%」（降水確率）はあってもなくてもよい
+  const re=/(?:(\d{1,2})\/(\d{1,2})\s*)?(\d{1,2})時\s*=\s*(-?\d+(?:\.\d+)?)[^\d\n\-]*?(\d+(?:\.\d+)?)[^\d\n]*?(\d+(?:\.\d+)?)(?:[^\d\n]*?(\d+(?:\.\d+)?)\s*[%％])?/g;
+  const rows=[];let m,day="";
+  while((m=re.exec(txt))){if(m[1])day=Number(m[1])+"/"+Number(m[2]);rows.push({d:day,hr:Number(m[3]),t:Number(m[4]),h:Number(m[5]),v:Number(m[6]),p:m[7]!==undefined?Number(m[7]):null});}
+  if(rows.length<4)return null;
+  const days=daysFromRows(rows);
+  return days.length?{days,src:"ショートカット"}:null;
+}
+// Open-Meteo の JSON（hourly に time・temperature_2m など）
+function parseOpenMeteo(txt){
+  const s=txt.trim();if(!s.startsWith("{"))return null;
+  let o;try{o=JSON.parse(s);}catch(e){return null;}
+  const H=o&&o.hourly;if(!H||!Array.isArray(H.time)||!Array.isArray(H.temperature_2m))return null;
+  const kmh=/km/.test(((o.hourly_units||{}).wind_speed_10m)||"km/h"); // wind_speed_unit=ms を付け忘れたときは km/h なので直す
+  const at=(k,i)=>Array.isArray(H[k])&&typeof H[k][i]==="number"?H[k][i]:null;
+  const rows=H.time.map((t,i)=>({d:Number(t.slice(5,7))+"/"+Number(t.slice(8,10)),hr:Number(t.slice(11,13)),t:at("temperature_2m",i),
+    h:at("relative_humidity_2m",i),v:at("wind_speed_10m",i)==null?null:at("wind_speed_10m",i)/(kmh?3.6:1),p:at("precipitation_probability",i)}))
+    .filter(r=>r.t!=null);
+  const days=daysFromRows(rows);if(!days.length)return null;
+  return{days,src:"Open-Meteo",lat:typeof o.latitude==="number"?o.latitude:null,lon:typeof o.longitude==="number"?o.longitude:null};
+}
+// 緯度・経度から一覧のいちばん近い地点（km）
+function nearestPlace(lat,lon){
+  let best=null;
+  for(const [pref,list] of Object.entries(PLACES))for(const [city,,c] of list){if(!c)continue;
+    const dy=(c[0]-lat)*111,dx=(c[1]-lon)*111*Math.cos(lat*Math.PI/180),km=Math.hypot(dx,dy);
+    if(!best||km<best.km)best={pref,city,km};}
+  return best;
+}
+/* 古い形（朝=14/70/2 …）を読む */
+function parsePaste(txt){
+  txt=txt.replace(/[０-９．－／]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[−ー]/g,"-");
+  const hourly=parseHourly(txt);if(hourly)return hourly;
+  const n="(-?\\d+(?:\\.\\d+)?)",sep="\\s*[/,、]\\s*";
+  // 「朝=14/70/2」＝気温/湿度/風速。湿度と風速はなくてもよい
+  const pick=w=>{const m=txt.match(new RegExp(w+"[^\\d\\n\\-朝昼夜]*?"+n+"(?:"+sep+n+")?(?:"+sep+n+")?"));
+    return m?{t:Math.round(Number(m[1])),h:m[2]!==undefined?Number(m[2]):null,v:m[3]!==undefined?Number(m[3]):null}:null;};
+  let v={morning:pick("朝"),noon:pick("昼"),night:pick("夜")};
+  if(!v.morning||!v.noon||!v.night){
+    const all=(txt.match(/-?\d+(?:\.\d+)?/g)||[]).map(Number);
+    if(all.length>=9)v={morning:{t:Math.round(all[0]),h:all[1],v:all[2]},noon:{t:Math.round(all[3]),h:all[4],v:all[5]},night:{t:Math.round(all[6]),h:all[7],v:all[8]}};
+    else if(all.length>=3)v={morning:{t:Math.round(all[0]),h:null,v:null},noon:{t:Math.round(all[1]),h:null,v:null},night:{t:Math.round(all[2]),h:null,v:null}};
+  }
+  return (!v.morning||!v.noon||!v.night)?null:v;
+}
+// 朝・昼・夜の値を入力欄に入れる
+function setSlots(v){
+  SLOTS.forEach(([k])=>{const x=v[k];state.t[k]=Math.max(LIMITS[0],Math.min(LIMITS[1],x.t));
+    if(x.h!=null){const hh=x.h>0&&x.h<=1?x.h*100:x.h;state.h[k]=Math.max(0,Math.min(100,Math.round(hh)));}if(x.v!=null)state.v[k]=Math.max(0,Math.min(30,x.v));});
+  state.rain=v.rain||null; // 降水確率がない形式のときは傘の判定をしない
+  state.mode="temp";state.edited=true;state.shift=0;
+}
+const slotText=v=>SLOTS.map(([k,l])=>`${l}${v[k].t}℃${v[k].h!=null?"・"+v[k].h+"%":""}${v[k].v!=null?"・"+v[k].v+"m/s":""}`).join("／")+(v.rain?`／降水確率 最大${v.rain.p}%（${v.rain.hr}時）`:"");
+// 今日・明日の切りかえ。i＝state.days の何番目か
+function applyDay(i){
+  const v=state.days&&state.days[i];if(!v)return;
+  state.dayIdx=i;setSlots(v);buildTemps();render();
+}
+const curDay=()=>state.days&&state.days[state.dayIdx]||null;
+const curDayName=()=>{const v=curDay();return v?dayName(v.d):"きょう";};
+function dayTabsHtml(){
+  if(!state.days||!state.days.length)return"";
+  return `<div class="pills daytabs" role="group" aria-label="表示する日">`+state.days.map((v,i)=>
+    `<button type="button" data-day="${i}" aria-pressed="${i===state.dayIdx}">${escH(dayName(v.d))}<small>${escH(v.d)}・気温${v.lo}〜${v.hi}℃${v.partial?"・一部":""}</small></button>`).join("")+`</div>`;
+}
+// srcText があれば自動取得の結果。opt.quiet＝結果の画面を出さない、opt.keepPlace＝地点を変えない、opt.label＝お知らせの頭の地点名
+function applyPaste(ev,srcText,opt){
+  opt=opt||{};
+  const box=$("paste"),msg=$("paste-msg"),raw=srcText!=null?srcText:box.value;if(!raw.trim())return;
+  const om=parseOpenMeteo(raw),v=om||parsePaste(raw);
+  if(!v){msg.textContent="朝・昼・夜の数字が見つかりませんでした。ショートカットの1時間ごとの文（12/4 7時=7°C/0.94/1.5 m/s）か、Open-Meteo の結果をそのまま貼り付けてください。";msg.classList.remove("ok");return;}
+  // お知らせは短く：どこの・いつの分を入れたかだけ。くわしい値は下の「時間帯ごとの着方」に出る
+  const head=[];let placeLine="";
+  if(om){
+    head.push("Open-Meteo");
+    if(opt.keepPlace)head.push(opt.label||state.city);
+    else if(om.lat!=null&&om.lon!=null){const near=nearestPlace(om.lat,om.lon);
+      if(near&&near.km<=25){state.pref=near.pref;state.city=near.city;$("pref").value=near.pref;buildCities();head.push(near.city);}
+      else placeLine="一覧の地点から離れているので、場所はそのままにしています。";}
+  }
+  let line;
+  if(v.days){
+    state.days=v.days;
+    const evening=Number(new Date().toLocaleString("en-US",{timeZone:"Asia/Tokyo",hour:"numeric",hour12:false}))>=19;
+    const t=v.days.findIndex(d=>d.d===jstMD(evening?1:0)),t0=v.days.findIndex(d=>d.d===jstMD(0));
+    applyDay(t>=0?t:t0>=0?t0:0); // 夜は明日の服を考えることが多いので、明日を先に出す
+    line=v.days.map(d=>dayName(d.d)+"（"+d.d+(d.partial?"・一部":"")+"）").join("と")+"の分を入れました。";
+  }else{
+    state.days=null;state.dayIdx=0;setSlots(v);buildTemps();render();
+    line="入れました："+slotText(v);
+  }
+  msg.textContent=(head.length?head.join("・")+"：\n":"")+line+(placeLine?"\n"+placeLine:"");
+  if(srcText!=null){const n=new Date();line+="（"+n.getHours()+":"+String(n.getMinutes()).padStart(2,"0")+"に取得）";msg.textContent=(head.length?head.join("・")+"：\n":"")+line+(placeLine?"\n"+placeLine:"");}
+  box.value=""; // 貼った生のデータは残さない
+  msg.classList.add("ok");if(!opt.quiet){box.blur();openSheet();}
+}
+// 日の切りかえボタン（きょうの組み合わせ・結果の画面の両方）
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-day]");if(!b)return;
+  applyDay(Number(b.dataset.day));if(!$("sheet-bg").hidden)openSheet();});
+function posOf(t){ // 目盛りの位置：8区分を等幅に並べ、区分内を線形に割る
+  const edges=[0].concat(BANDS.slice(0,7).map(b=>b.max),[BANDS[6].max+5]);
+  if(t<edges[1]){const f=Math.max(0,(t-(edges[1]-10))/10);return f*(1/8)*100;}
+  for(let i=1;i<8;i++){if(t<edges[i+1]||i===7){const f=Math.min(1,(t-edges[i])/(edges[i+1]-edges[i]));return (i+f)/8*100;}}
+}
+
+function render(){
+  $("ex-tag").hidden=state.edited;
+  document.querySelectorAll("button[data-part]").forEach(b=>b.setAttribute("aria-pressed",String(state.brands[b.dataset.part]===b.dataset.brand)));
+  SLOTS.forEach(([k])=>{const el=$("w-"+k);if(el)el.value=state.where[k]||"out";});
+  $("input-sum").textContent="感じ方 "+(state.adj===0?"ふつう":(state.adj>0?"＋":"")+state.adj+"℃")+"・"+SLOTS.map(([k,l])=>l+whereName(k).replace("室内・","")).join("・");
+  document.querySelectorAll("button[data-shift]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.shift)===state.shift)));
+  const used=[...new Set(PARTS.map(([k])=>state.brands[k]))];
+  $("brand-sum").textContent=PARTS.map(([k,l])=>l+"："+bname(k)).join("・");
+  $("brand-notes").innerHTML=used.map(b=>`<p><b>${BRANDS[b].name}</b>：${BRANDS[b].note}</p>`).join("");
+
+  const info=SLOTS.map(([k,label])=>{const t=getT(k),f=felt(t,k),b=bandOf(f);return{k,label,t,f,b,w:state.where[k]||"out",ix:state.mode==="index"?Number(state.idx[k]):idxFromT(t)};});
+  const cold=info.reduce((a,b)=>b.f<a.f?b:a),warm=info.reduce((a,b)=>b.f>a.f?b:a);
+  const gap=warm.t-cold.t;
+
+  // 入力欄の下の名前
+  info.forEach(s=>{const c=$("c-"+s.k);if(!c)return;c.style.setProperty("--c",`var(${TONES[s.b]})`);
+    c.innerHTML=state.mode==="index"?`<b>${idxRow(state.idx[s.k])[2]}</b><span>${BANDS[s.b].fine}・約${s.t}℃</span>`
+      :`<b>${BANDS[s.b].fine}</b><span>服装指数 <span class="idxnum">${s.ix}</span>・体感 ${s.f}℃</span>`;});
+
+  // 目盛り
+  $("lo").textContent=cold.f;$("hi").textContent=warm.f;
+  const sc=$("scale");sc.querySelectorAll(".marker").forEach(m=>m.remove());
+  const lefts=[];
+  info.forEach(s=>{let l=Math.max(3,Math.min(97,posOf(s.f)));lefts.forEach(o=>{if(Math.abs(o-l)<7)l=o+7;});lefts.push(l);
+    const m=document.createElement("div");m.className="marker";m.style.left=l+"%";m.innerHTML=`<b>${s.label}</b><i></i>`;sc.appendChild(m);});
+
+  // チップ
+  const chips=[["服装指数",info.map(s=>s.label+s.ix).join("・")],["体感",info.map(s=>s.label+s.f+"℃").join("・")],["服の目安",BANDS[warm.b].rough],["寒暖差",gap+"℃"+(gap>=10?" 大きい":"")],["感じ方",state.adj===0?"ふつう":(state.adj>0?"＋":"")+state.adj+"℃"],["場所",info.map(s=>s.label+whereName(s.k).replace("室内・","")).join("・")]];
+  $("chips").innerHTML=chips.map(([k,v])=>`<div class="chip"><span>${k}</span>${v}</div>`).join("");
+
+  // 今日の組み合わせ：1日1セット。脱ぎ着する「羽織り」1枚で朝・昼・夜を調整する
+  // 「そのまま」が基準。薄着に=全体を1段うすい服に、厚着に=1段あつい服に
+  const sh=state.shift;
+  const sb=s=>clampB(s.b+sh);
+  const wb=clampB(warm.b+sh),cb=clampB(cold.b+sh),mid=Math.floor((cb+wb)/2);
+  // 羽織り：いちばん寒い時間に合わせる。アウターがない帯（16〜20℃）はカーディガンを羽織りにする
+  let layer=null,layerBrand="outer";
+  if(item("outer",cb)!=="なし"&&(cb<wb||cb<=3||cb===7))layer=item("outer",cb);
+  else if(cb===4&&wb>4){layer="カーディガン";layerBrand="tops";}
+  let coolerOnly=cb===7&&wb===7; // 真夏：室内の冷房用
+  // 冷房の効いた室内で過ごす時間があり、外が暑い日は「冷房用の羽織り」を1枚
+  const coolSlots=info.filter(s=>s.w==="cool");
+  let coolLayer=false;
+  if(!layer&&coolSlots.length&&wb>=6){layer=item("outer",7);layerBrand="outer";coolLayer=true;}
+  if(coolerOnly&&coolSlots.length){coolerOnly=false;coolLayer=true;}
+  // トップス：いちばん暖かい時間に1枚で過ごせるもの。羽織りがあるときは「＋」の後ろ（中に着る服）だけにする
+  let tops=item("tops",wb);if(layer&&tops.includes("＋"))tops=tops.split("＋").pop();
+  // インナーとボトムスは脱げないので、寒い時間と暖かい時間の間をとる
+  const inner=item("inner",mid),bottoms=item("bottoms",mid);
+  const wear=s=>layer&&!coolerOnly&&(coolLayer?s.w==="cool":(sb(s)<wb||sb(s)<=3)); // その時間に羽織りを着るか
+  const set=[["インナー",inner,"inner",["inner",mid]],["トップス",tops,"tops",["tops",wb]],["ボトムス",bottoms,"bottoms",["bottoms",mid]]];
+  if(layer)set.push([coolerOnly?"持ち物":"羽織り",layer,layerBrand,[layerBrand==="tops"?"cardigan":"outer",coolLayer||coolerOnly?7:cb]]);
+  // 傘：降水確率40%以上で折りたたみ傘、70%以上で傘（Qiitaの服装通知Botの記事のしきい値。仮のルール）
+  const R=RULES.adjust.rain||{fold:40,umbrella:70},rp=state.rain?state.rain.p:null;
+  const umbrella=rp===null||rp<R.fold?null:rp>=R.umbrella?"傘":"折りたたみ傘";
+  if(umbrella)set.push(["雨具",umbrella,null]);
+  const used2=set.filter(x=>!x[1].startsWith("なし"));
+  $("day-tabs").innerHTML=dayTabsHtml();
+  $("h-today").textContent=curDayName()+"の組み合わせ";
+  const stale=state.days&&state.days.length&&!state.days.some(d=>d.d===jstMD(0)||d.d===jstMD(1));
+  $("today-place").textContent=(stale?"※"+state.days[0].d+"に貼った予報です。新しく貼ってください・":"")+state.city+"・"+curDayName()+"使う服 "+used2.length+"点"+(sh===0?"":sh>0?"・薄着にしています":"・厚着にしています");
+  $("today-main").textContent=shortName(tops)+(layer&&!coolerOnly?" ＋ "+shortName(layer):"");
+  $("items").innerHTML=set.map(([l,n,k,meta])=>{const none=n.startsWith("なし");
+    let take="";
+    if(l==="羽織り"){const on=info.filter(wear).map(s=>s.label),off=info.filter(s=>!wear(s)).map(s=>s.label);
+      take=`<span class="take">${on.length?on.join("・")+"は着る":""}${on.length&&off.length?"／":""}${off.length?off.join("・")+"は脱いでバッグへ":""}</span>`;}
+    if(l==="持ち物")take=`<span class="take">室内の冷房が寒いときだけ</span>`;
+    if(l==="雨具")take=`<span class="take">降水確率 最大${rp}%（${state.rain.hr}時ごろ）</span>`;
+    return `<li><span class="part">${l}</span><span class="name">${n}${none||!k?"":`<span class="by">${bname(k)}</span>`}${take}</span></li>`;}).join("");
+  let c=[];
+  const onL=info.filter(wear).map(s=>s.label),offL=info.filter(s=>!wear(s)).map(s=>s.label);
+  if(layer&&!coolerOnly&&onL.length&&offL.length)c.push(`${onL.join("・")}は${layer}を着て、${offL.join("・")}は脱いで調整します。`);
+  else if(layer&&!coolerOnly)c.push(`一日を通して${layer}を着ておくと安心です。`);
+  else c.push("一日を通して脱ぎ着はいりません。");
+  c.push(`中は${tops}${inner.startsWith("なし")?"":"と"+inner}、下は${bottoms}の1セットで過ごせます。`);
+  if(gap>=10)c.push("寒暖差が大きいので、羽織りは前開きでたためるものが向いています。");
+  if(coolerOnly)c.push("室内の冷房に備えて、薄い羽織りを持っていくと安心です。");
+  if(coolLayer)c.push("冷房の効いた室内では羽織り、外では脱いでください。");
+  const outs=info.filter(s=>s.w==="out");
+  if(outs.some(s=>s.t>=22&&hOf(s.k)>=75))c.push("蒸し暑いので、汗を吸うインナーと風通しのよい服が向いています。");
+  if(outs.some(s=>vOf(s.k)>=5))c.push("風が強い時間があるので、羽織りは風を通しにくいものが向いています。");
+  if(info.some(s=>s.w==="warm")&&cb<=3)c.push("暖房の室内では上着を脱げるように、中は薄めにしておくと快適です。");
+  if(umbrella==="傘")c.push(`${state.rain.hr}時ごろは雨の可能性が高い（${rp}%）ので、傘を持って出かけましょう。`);
+  else if(umbrella)c.push(`${state.rain.hr}時ごろに雨の可能性があります（${rp}%）。折りたたみ傘があると安心です。`);
+  const pick={inner,tops,bottoms,layer:layer||"なし"};
+  const key=JSON.stringify([pick,info.map(s=>s.f),sh]);
+  $("comment").textContent=c.join("");
+  render.ctx={pick,info,key,slotLines:info.map(s=>[s.label,s.t,layer&&!coolerOnly?(wear(s)?layer+"を着る":layer+"を脱ぐ"):"そのままでOK"]),lo:cold.f,hi:warm.f};
+
+  // 時間帯ごと：同じ1セットのまま、羽織りを着るか脱ぐかだけを出す
+  $("slots").innerHTML=info.map(s=>{const B=BANDS[s.b],on=wear(s);
+    return `<article class="slot" style="--c:var(${TONES[s.b]})"><div class="top"><span class="when">${s.label}</span><span class="deg">${state.mode==="index"?"指数"+state.idx[s.k]+"・約":""}${s.t}℃</span></div>
+      <div class="band">${layer&&!coolerOnly?shortName(layer)+(on?"を着る":"を脱ぐ"):"そのままでOK"}</div>
+      <div class="meta">体感 ${s.f}℃・${B.fine}・指数 <span class="idxnum">${s.ix}</span>${s.w==="out"?"":"・"+whereName(s.k)}</div></article>`;}).join("");
+
+  // 基準表
+  const on=new Set(info.map(s=>s.b));
+  $("table").innerHTML=`<thead><tr><th>気温</th><th>細かい目安</th><th>ざっくり目安</th><th>指数（推定）</th>${PARTS.map(([k,l])=>`<th>${l}（${bname(k)}）</th>`).join("")}</tr></thead><tbody>`+
+    BANDS.map((B,i)=>`<tr class="${on.has(i)?"on":""}"><td class="deg"><span class="sw" style="background:var(${TONES[i]})"></span>${B.label}</td><td>${B.fine}</td><td>${B.rough}</td><td>${B.idx}</td>${PARTS.map(([k])=>`<td>${item(k,i)}</td>`).join("")}</tr>`).join("")+`</tbody>`;
+  save();
+}
+
+load();buildPlaces();buildTemps();buildParts();
+$("adj").value=String(state.adj);
+$("pref").addEventListener("change",e=>{state.pref=e.target.value;state.useHere=false;buildCities();render();fetchSelected();});
+$("city").addEventListener("change",e=>{state.city=e.target.value;state.useHere=false;buildCities();render();fetchSelected();});
+$("adj").addEventListener("change",e=>{state.adj=Number(e.target.value);render();});
+// 朝・昼・夜をすごす場所：3つの選択欄を横に並べる（ボタン12個より短く収まる）
+function buildEnv(){
+  $("places").innerHTML=SLOTS.map(([k,l])=>`<div class="field"><label class="label" for="w-${k}">${l}</label><select id="w-${k}" data-slot="${k}">`+
+    WHERE.map(([v,n])=>`<option value="${v}">${n}</option>`).join("")+`</select></div>`).join("");
+  $("places").addEventListener("change",e=>{const el=e.target.closest("select[data-slot]");if(!el)return;state.where[el.dataset.slot]=el.value;render();});
+}
+buildEnv();
+document.querySelectorAll("button[data-mode]").forEach(b=>b.addEventListener("click",()=>{state.mode=b.dataset.mode;buildTemps();render();}));
+document.querySelectorAll("button[data-shift]").forEach(b=>b.addEventListener("click",()=>{state.shift=Number(b.dataset.shift);render();}));
+$("paste").addEventListener("input",applyPaste);
+// 予報URLのコピー（押したときだけ。できない端末では、URLを長押しで選んでもらう）
+$("om-copy").addEventListener("click",async()=>{
+  const m=$("om-copy-msg");
+  try{await navigator.clipboard.writeText($("om-url").textContent);m.textContent=state.city+"の予報URLをコピーしました。ショートカットの「URL」に貼ってください。";}
+  catch(e){m.textContent="この画面ではボタンでコピーできませんでした。上のURLをタップすると全部選ばれるので、そのままコピーしてください。";}
+});
+/* 結果の画面 */
+let lastFocus=null;
+function openSheet(){
+  const c=render.ctx;if(!c)return;
+  $("sheet-title").textContent=curDayName()+"のコーデ";
+  $("sheet-body").innerHTML=dayTabsHtml()+`<div class="panel">
+      <div class="minmax"><div><small>最低</small><span class="lo">${c.lo}</span></div><div class="mid">体感（℃）</div><div style="text-align:right"><small>最高</small><span class="hi">${c.hi}</span></div></div>
+      <div class="main" style="font-family:var(--f-display);font-weight:900;font-size:1.2rem;margin-top:6px">${$("today-main").textContent}</div>
+      <p class="label" style="margin:2px 0 0">${$("today-place").textContent}</p>
+      <ul class="items">${$("items").innerHTML}</ul></div>
+    <div class="panel">${c.slotLines.map(([l,t,w])=>`<div class="slotline"><span>${l}</span><b>${t}℃</b><span>${w}</span></div>`).join("")}</div>
+    <div class="comment" style="margin:0">${$("comment").innerHTML}</div>`;
+  lastFocus=document.activeElement;$("sheet-bg").hidden=false;document.body.style.overflow="hidden";$("sheet-x").focus();
+}
+function closeSheet(scroll){
+  $("sheet-bg").hidden=true;document.body.style.overflow="";
+  if(scroll)$("today").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+  else if(lastFocus&&lastFocus.focus)lastFocus.focus({preventScroll:true});
+}
+$("sheet-x").addEventListener("click",()=>closeSheet(false));
+$("sheet-more").addEventListener("click",()=>closeSheet(true));
+$("sheet-bg").addEventListener("click",e=>{if(e.target===$("sheet-bg"))closeSheet(false);});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet-bg").hidden)closeSheet(false);});
+/* 画面の明るさ（端末に合わせる／明るい／暗い）。選んだものはこの端末に覚えておく */
+function applyTheme(m){
+  const root=document.documentElement;
+  if(m==="light"||m==="dark")root.setAttribute("data-theme",m);else root.removeAttribute("data-theme");
+  document.querySelectorAll("button[data-theme-set]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.themeSet===m)));
+}
+let themePref="system";
+try{themePref=localStorage.getItem("fukuerabi-theme")||"system";}catch(e){}
+applyTheme(themePref);
+document.querySelectorAll("button[data-theme-set]").forEach(b=>b.addEventListener("click",()=>{
+  themePref=b.dataset.themeSet;applyTheme(themePref);try{localStorage.setItem("fukuerabi-theme",themePref);}catch(e){}}));
+render();
+/* ショートカットの「URLを開く」から受け取る：…/index.html#w=（URLエンコードした1時間ごとのテキスト）
+   「#」より後ろはサーバーに送られないので、天気の値がアクセス記録に残らない。
+   読んだら「#w=…」を消しておき、再読み込みで古い値が入り直さないようにする */
+let gotFromUrl=false;
+function readFromUrl(){
+  const m=location.hash.match(/^#w=(.*)$/s);if(!m)return;
+  let txt="";try{txt=decodeURIComponent(m[1].replace(/\+/g," "));}catch(e){return;}
+  history.replaceState(null,"",location.pathname+location.search);
+  gotFromUrl=true;$("paste").value=txt;applyPaste();
+}
+readFromUrl();
+window.addEventListener("hashchange",readFromUrl);
+/* ===== 予報を自動で取る（Webサイト版。Open-Meteo は無料・登録なし） =====
+   開いたとき：前に「現在地」を選んでいれば現在地、そうでなければ選んでいる地点の今日・明日の予報を取る。
+   場所を選びなおしたときも取りなおす。ショートカットからURLで受け取ったときは取りにいかない */
+async function fetchForecast(lat,lon,how){
+  const msg=$("paste-msg");msg.classList.remove("ok");msg.textContent="予報を取っています…";
+  try{
+    const r=await fetch(omUrl(lat,lon));if(!r.ok)throw new Error("HTTP "+r.status);
+    const txt=await r.text();
+    if(how==="here"){const near=nearestPlace(lat,lon);
+      if(near&&near.km<=25){state.pref=near.pref;state.city=near.city;$("pref").value=near.pref;buildCities();}}
+    applyPaste(null,txt,{quiet:true,keepPlace:true,label:how==="here"?"現在地（"+state.city+"の近く）":state.city});
+  }catch(e){msg.textContent="予報を取れませんでした（"+e.message+"）。通信を確かめて「予報を取り直す」を押してください。";}
+}
+function fetchSelected(){
+  const row=(PLACES[state.pref]||[]).find(([n])=>n===state.city);
+  if(row&&row[2])fetchForecast(row[2][0],row[2][1],"place");
+}
+function fetchHere(){
+  const msg=$("paste-msg");
+  if(!navigator.geolocation){msg.textContent="この端末では現在地を使えません。「場所と予報のURL」で地点を選んでください。";return;}
+  msg.textContent="現在地を調べています…";
+  navigator.geolocation.getCurrentPosition(
+    p=>{state.useHere=true;save();fetchForecast(+p.coords.latitude.toFixed(4),+p.coords.longitude.toFixed(4),"here");},
+    ()=>{state.useHere=false;save();msg.textContent="現在地を使えませんでした。位置情報を許可するか、「場所と予報のURL」で地点を選んでください。";fetchSelected();},
+    {timeout:10000,maximumAge:30*60*1000});
+}
+$("here-btn").addEventListener("click",fetchHere);
+$("refetch-btn").addEventListener("click",()=>state.useHere?fetchHere():fetchSelected());
+// 開いたまま日付をまたいだとき・しばらくして戻ってきたときも新しくする
+let lastFetch=Date.now();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-lastFetch>60*60*1000){lastFetch=Date.now();state.useHere?fetchHere():fetchSelected();}});
+if(!gotFromUrl)(state.useHere?fetchHere:fetchSelected)();
+</script>
+
+</body></html>
