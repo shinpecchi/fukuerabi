@@ -26,6 +26,7 @@
   color-scheme:light;
   --color-surface:#ffffff; --color-sky:#bddded; --color-accent:#b04709; --color-accent-text:#b04709; --color-on-accent:#ffffff;
   --color-ink:#22384d; --color-sub:#52677a; --color-edge:#22384d; --color-line:#d6dbe1; --color-control:#7b8fa1;
+  --color-sun:#e59a1c; --color-rain:#2f7fb0; --color-cloud:#e6edf3; /* 天気の絵だけに使う */
   --shadow-floating:0 2px 8px rgba(34,56,77,.14);
   --page-l:#f4f5f7; --today-l:#ffffff; --page-d:#1b1d21; --today-d:#303339; /* 気温の色（ちょうどいい日） */
   --color-page:var(--page-l); --color-today:var(--today-l);
@@ -40,11 +41,11 @@
 :root[data-temp="hot"]{--page-l:#fff0e6;--today-l:#ffd0b3;--page-d:#28170f;--today-d:#5c3018}
 :root[data-theme="dark"]{
   color-scheme:dark; --color-surface:#20303f; --color-sky:#2f5168; --color-accent-text:#ffb07a;
-  --color-ink:#edf3f8; --color-sub:#a9bac8; --color-edge:#a9bac8; --color-line:#40566a; --shadow-floating:none;
+  --color-ink:#edf3f8; --color-sub:#a9bac8; --color-edge:#a9bac8; --color-line:#40566a; --color-sun:#f2b84b; --color-rain:#8cc8ea; --color-cloud:#5b6f82; --shadow-floating:none;
   --color-page:var(--page-d); --color-today:var(--today-d)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   color-scheme:dark; --color-surface:#20303f; --color-sky:#2f5168; --color-accent-text:#ffb07a;
-  --color-ink:#edf3f8; --color-sub:#a9bac8; --color-edge:#a9bac8; --color-line:#40566a; --shadow-floating:none;
+  --color-ink:#edf3f8; --color-sub:#a9bac8; --color-edge:#a9bac8; --color-line:#40566a; --color-sun:#f2b84b; --color-rain:#8cc8ea; --color-cloud:#5b6f82; --shadow-floating:none;
   --color-page:var(--page-d); --color-today:var(--today-d)}}
 *{box-sizing:border-box}
 body{background:var(--color-page);color:var(--color-ink);font-family:var(--font-body);font-size:16px;line-height:1.5;overflow-wrap:anywhere}
@@ -68,50 +69,87 @@ p{text-wrap:pretty}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 
+/* 2つから1つを選ぶ切り替え（今日・明日、朝昼夜・時間ごと） */
+.seg{flex:none;display:flex;border-radius:var(--radius-pill);background:var(--color-page)}
+.seg button{min-height:44px;padding:4px 13px;border:0;border-radius:var(--radius-pill);background:transparent;white-space:nowrap;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--color-ink);color:var(--color-surface);font-weight:700}
+
+/* ホームは1画面に収める。--grow（-3〜16px）は余った高さで、fitHome() が入れる */
+#home{--grow:0px;--col:clamp(62px,17.2vw,96px);gap:calc(8px + var(--grow)*.25);padding-top:8px;padding-bottom:8px}
+
 /* ヘッダー */
-.top{background:var(--color-surface);border-radius:var(--radius-panel);box-shadow:var(--shadow-floating);padding:6px 6px 6px 16px;display:flex;align-items:center;gap:8px}
-.top .city{font-size:18px;font-weight:700;line-height:1.25;flex:1;min-width:0}
-.top .days{display:flex;gap:2px}
-.top .button{min-height:44px;padding:4px 13px;white-space:nowrap}
-.top .button[aria-pressed="false"],.top .plain{border-color:transparent;background:transparent;font-weight:400}
+.top{background:var(--color-surface);border-radius:var(--radius-panel);box-shadow:var(--shadow-floating);padding:4px 4px 4px 14px;display:flex;align-items:center;gap:6px}
+.top .place{flex:1;min-width:0;min-height:44px;padding:0;border:0;background:transparent;text-align:left;line-height:1.25;cursor:pointer}
+.top .place small{display:block;font-size:14px;color:var(--color-sub)}
+.top .place span{display:flex;align-items:center;gap:4px}
+.top .place b{font-size:18px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .place svg{flex:none}
+.top .plain{flex:none;min-height:44px;padding:4px 10px;border-color:transparent;background:transparent;font-weight:400}
 
 /* 知らせ（予報を取れなかったとき） */
 .alert{border:1px solid var(--color-edge);border-radius:var(--radius-card);background:var(--color-surface);padding:14px 16px;display:flex;flex-direction:column;gap:12px}
 
 /* 今日の服 */
-.today{background:var(--color-today);border-radius:var(--radius-panel);padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px}
+.today{background:var(--color-today);border-radius:var(--radius-panel);padding:8px 14px;display:flex;flex-direction:column;gap:2px;line-height:1.35}
 .today .feel{font-size:14px} .today .feel b{font-weight:700}
-.today h1{font-size:24px;line-height:1.5;font-weight:700}
-.today h1 span{display:block}
-.today .say{font-size:14px;margin-top:2px}
+.today h1{font-size:20px;line-height:1.4;font-weight:700}
+.today h1 span{display:inline-block}
+.today .say{font-size:14px}
+.rain{display:flex;align-items:center;gap:6px}
+.rain svg{flex:none} .rain small{font-size:14px}
+@media (min-width:421px){.today h1{font-size:24px}}
 
 /* カード・「いつ着る？」の表 */
-.card{border:1px solid var(--color-edge);border-radius:var(--radius-card);background:var(--color-surface);padding:10px 14px}
-.wear{width:100%;border-collapse:collapse;table-layout:fixed}
-.wear col.name{width:43%}
+.card{border:1px solid var(--color-edge);border-radius:var(--radius-card);background:var(--color-surface);padding:5px 14px 3px}
+.wear{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
+.wear col.slot{width:var(--col)}
 .wear th,.wear td{padding:0;font-weight:400}
-.wear thead th{vertical-align:bottom;padding-bottom:8px;font-size:14px;line-height:1.35}
-.wear thead th:first-child{text-align:left;color:var(--color-sub)}
-.wear thead b{display:block;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
+.wear thead th{padding-bottom:4px;line-height:1.2;white-space:nowrap}
+.wear thead th:first-child{text-align:left;white-space:normal}
+.wear thead th:first-child b{font-size:16px}
+.wear thead b{display:block}
 .wear thead small{display:block;font-size:14px;color:var(--color-sub)}
-.wear tbody tr{border-top:1px solid var(--color-line)}
-.wear tbody th{text-align:left;padding:8px 6px 8px 0}
-.wear .cloth{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;line-height:1.3}
+.wear tbody tr{border-top:1px solid var(--color-line);height:calc(37px + var(--grow))}
+.wear tbody th{text-align:left;padding-right:4px}
+.wear .cloth{display:flex;align-items:center;gap:6px;font-weight:700;line-height:1.15}
 .wear .cloth svg{flex:none}
-.wear td{text-align:center;font-size:14px;padding:6px 0}
-.wear td span{display:grid;place-items:center;min-height:32px;padding:4px 2px;line-height:1.3}
+.wear td{text-align:center}
+.wear td span{display:grid;place-items:center;min-height:calc(28px + var(--grow)*.5);padding:2px;line-height:1.2}
 .wear .on span{background:var(--color-sky);font-weight:700}
 .wear .out span{background:var(--color-accent);color:var(--color-on-accent);font-weight:700}
 .wear .off span{color:var(--color-sub)}
-.wear .l span{border-top-left-radius:16px;border-bottom-left-radius:16px}
-.wear .r span{border-top-right-radius:16px;border-bottom-right-radius:16px}
+.wear .l span{border-top-left-radius:18px;border-bottom-left-radius:18px}
+.wear .r span{border-top-right-radius:18px;border-bottom-right-radius:18px}
 .wear .out+.out.l span,.wear .out+.on span{margin-left:2px}
-@media (max-width:350px){.wear .cloth svg{display:none}.card{padding:10px}}
-.rain{display:flex;align-items:center;gap:8px;padding:0 6px}
-.rain svg{flex:none}
-.shift{display:flex;flex-direction:column;gap:8px;padding:0 6px}
-.home-foot{display:flex;flex-direction:column;gap:2px;padding:4px 6px 0}
-.home-foot a,.credit a{color:inherit}
+.where{border-top:1px solid var(--color-line);padding:4px 0;line-height:1.35}
+
+/* 天気の表。「時間ごと」のときだけ、横に動く */
+.wx{padding:4px 14px 5px}
+.wx-head{display:flex;align-items:center;gap:8px;margin-bottom:3px}
+.wx-head h2{font-size:16px;line-height:1.25;white-space:nowrap}
+.wx-head a{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--color-sub)}
+.wx-head .seg button{font-size:14px}
+.wx-box{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.wx-box::-webkit-scrollbar{display:none}
+.wx-t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:14px;line-height:1.2;text-align:center}
+.wx-t col.slot{width:var(--col)}
+.wx-t.hour{width:max-content} .wx-t.hour col.name{width:76px} .wx-t.hour col.slot{width:62px}
+.wx-t th,.wx-t td{padding:0;font-weight:400;white-space:nowrap}
+.wx-t thead tr{height:calc(60px + var(--grow))}
+.wx-t tbody tr{height:calc(40px + var(--grow))}
+.wx-t tbody>tr>*{border-top:1px solid var(--color-line)}
+.wx-t thead th{vertical-align:top}
+.wx-t thead svg{display:block;margin:0 auto}
+.wx-t tr>:first-child{position:sticky;left:0;background:var(--color-surface);text-align:left}
+.wx-t b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
+.wx-t th b{font-size:14px} .wx-t .deg{font-size:18px;line-height:1.15}
+.wx-t small{display:block;font-size:14px;color:var(--color-sub);font-variant-numeric:tabular-nums}
+.wx-t .dir{display:flex;align-items:center;justify-content:center;gap:2px;font-size:14px}
+.wx-note{border-top:1px solid var(--color-line);padding-top:3px;line-height:1.3}
+@media (max-width:379px){.seg button{padding:4px 9px}.card{padding-left:10px;padding-right:10px}.top{padding-left:10px}}
+@media (max-width:350px){.wear .cloth svg{display:none}.top .plain{padding:4px 6px}.wx-head{gap:4px}.wx-head .seg button{padding:4px 7px}}
+.shift{display:flex;flex-direction:column;gap:8px}
+.credit a{color:inherit}
 
 /* 設定 */
 #settings{gap:24px}
@@ -154,11 +192,11 @@ details>.group{padding-bottom:16px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
-<!-- ホーム：毎朝見るものだけ。並びは DESIGN.md の4章 -->
+<!-- ホーム：毎朝見るものだけを1画面に。並びは DESIGN.md の4章 -->
 <main class="view" id="home">
   <header class="top">
-    <span class="city" id="home-city"></span>
-    <div class="days" id="day-tabs"></div>
+    <button type="button" class="place" id="open-place"><small>天気の場所</small><span><svg aria-hidden="true" width="16" height="18" viewBox="0 0 16 18"><path d="M8 17Q2 11 2 7A6 6 0 0 1 14 7Q14 11 8 17Z" fill="var(--color-sky)" stroke="var(--color-ink)" stroke-width="1.8" stroke-linejoin="round"/><circle cx="8" cy="7" r="2" fill="var(--color-ink)"/></svg><b id="home-city"></b><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M2 5L7 10L12 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+    <div class="seg" id="day-tabs" role="group" aria-label="見る日"></div>
     <button type="button" class="button plain" id="open-settings">設定</button>
   </header>
 
@@ -173,26 +211,26 @@ details>.group{padding-bottom:16px}
   <section class="today" id="today">
     <p class="feel" id="feel"></p>
     <h1 id="today-main"></h1>
+    <p class="rain" id="rain"></p>
     <p class="say" id="comment"></p>
   </section>
 
-  <section class="card" id="wear-card"><table class="wear" id="wear"></table></section>
-  <p class="note" id="where-line" style="padding:0 6px"></p>
-  <p class="rain" id="rain"></p>
+  <section class="card" id="wear-card"><table class="wear" id="wear"></table><p class="note where" id="where-line"></p></section>
 
-  <div class="shift" id="shift-box">
-    <span class="label" id="shift-label">服を1段変える</span>
-    <div class="three" role="group" aria-labelledby="shift-label">
-      <button type="button" class="button chip" id="sh-thin" data-shift="1">薄着に</button>
-      <button type="button" class="button chip" id="sh-keep" data-shift="0">そのまま</button>
-      <button type="button" class="button chip" id="sh-thick" data-shift="-1">厚着に</button>
+  <section class="card wx" id="wx-card" aria-labelledby="h-wx">
+    <div class="wx-head">
+      <h2 id="h-wx">天気</h2>
+      <a href="https://open-meteo.com/" target="_blank" rel="noopener" id="wx-src" aria-label="気象データ：Open-Meteo（CC BY 4.0）">Open-Meteo</a>
+      <div class="seg" id="wx-view" role="group" aria-label="天気の見かた">
+        <button type="button" data-wx="slots">朝・昼・夜</button>
+        <button type="button" data-wx="hour">時間ごと</button>
+      </div>
     </div>
-  </div>
+    <div class="wx-box" id="wx-box"><table class="wx-t" id="wx"></table></div>
+    <p class="note wx-note" id="wx-note"></p>
+  </section>
 
-  <footer class="home-foot">
-    <p class="note" data-fc-msg role="status">予報を取っています…</p>
-    <p class="credit">気象データ：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（CC BY 4.0）。予報は目安です。</p>
-  </footer>
+  <p class="note" data-fc-msg role="status">予報を取っています…</p>
 </main>
 
 <main class="view" id="settings" hidden>
@@ -200,6 +238,16 @@ details>.group{padding-bottom:16px}
     <button type="button" class="button" id="close-settings">もどる</button>
     <h1 id="settings-title" tabindex="-1">設定</h1>
   </div>
+
+  <section class="group shift" id="shift-box">
+    <h2 id="shift-label">服を1段変える</h2>
+    <div class="three" role="group" aria-labelledby="shift-label">
+      <button type="button" class="button chip" id="sh-thin" data-shift="1">薄着に</button>
+      <button type="button" class="button chip" id="sh-keep" data-shift="0">そのまま</button>
+      <button type="button" class="button chip" id="sh-thick" data-shift="-1">厚着に</button>
+    </div>
+    <p class="note" id="shift-result" role="status"></p>
+  </section>
 
   <section class="group">
     <h2 id="h-theme">画面の明るさ</h2>
@@ -211,8 +259,8 @@ details>.group{padding-bottom:16px}
     <p class="note">自動は、スマホの明るさの設定に合わせます。</p>
   </section>
 
-  <section class="group">
-    <h2>地点</h2>
+  <section class="group" id="place-box">
+    <h2>天気の場所</h2>
     <div class="two">
       <div class="field"><label for="pref">都道府県</label><select id="pref"></select></div>
       <div class="field"><label for="city">市区町村</label><select id="city"></select></div>
@@ -387,8 +435,26 @@ const PICS={
   shorts:["M10 8H30L33 27H22L20 19L18 27H7Z","M10 12H30","#d9b98a"]};
 // 服の名前は、言葉の切れ目でだけ折り返す（「の」の後ろと、服の種類の前）
 const nameHtml=s=>escH(s).replace(/の(?=.)/g,"の<wbr>").replace(/(?<=[^>])(パンツ|コート|カーディガン|インナー|ショーツ|デニム|シャツ|ブルゾン|ジャケット|ベスト|ニット|スウェット|セーター|スラックス)/g,"<wbr>$1");
-const clothSvg=p=>`<svg aria-hidden="true" width="34" height="34" viewBox="0 0 40 40"><path d="${PICS[p][0]}" fill="${PICS[p][2]}" stroke="var(--color-ink)" stroke-width="1.8" stroke-linejoin="round"/><path d="${PICS[p][1]}" fill="none" stroke="#22384d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const UMBRELLA='<svg aria-hidden="true" width="30" height="30" viewBox="0 0 40 40"><path d="M4 21Q6 7 20 6Q34 7 36 21Q31 17 28 21Q24 17 20 21Q16 17 12 21Q9 17 4 21Z" fill="var(--color-sky)" stroke="var(--color-ink)" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 21V32Q20 36 24 36Q27 36 27 33" fill="none" stroke="var(--color-ink)" stroke-width="2" stroke-linecap="round"/></svg>';
+const clothSvg=p=>`<svg aria-hidden="true" width="30" height="30" viewBox="0 0 40 40"><path d="${PICS[p][0]}" fill="${PICS[p][2]}" stroke="var(--color-ink)" stroke-width="1.8" stroke-linejoin="round"/><path d="${PICS[p][1]}" fill="none" stroke="#22384d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const UMBRELLA='<svg aria-hidden="true" width="24" height="24" viewBox="0 0 40 40"><path d="M4 21Q6 7 20 6Q34 7 36 21Q31 17 28 21Q24 17 20 21Q16 17 12 21Q9 17 4 21Z" fill="var(--color-sky)" stroke="var(--color-ink)" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 21V32Q20 36 24 36Q27 36 27 33" fill="none" stroke="var(--color-ink)" stroke-width="2" stroke-linecap="round"/></svg>';
+/* 天気の絵（自分で描いた線画）と言葉。Open-Meteo の weather_code（WMOの天気番号）から決める */
+const CLOUD="M11 27Q5 27 5 21.5Q5 16.5 10.5 16Q12 9 19 9Q25.5 9 27.5 15Q35 15 35 21.5Q35 27 29 27Z";
+const SKY={
+  sun:["晴れ",'<circle cx="20" cy="20" r="8" fill="S"/><path d="M20 4V7M20 33V36M4 20H7M33 20H36M8.7 8.7L10.8 10.8M29.2 29.2L31.3 31.3M31.3 8.7L29.2 10.8M10.8 29.2L8.7 31.3" fill="none" stroke="S" stroke-width="3" stroke-linecap="round"/>'],
+  moon:["晴れ",'<path d="M24 7A14 14 0 1 0 33 26A11.5 11.5 0 0 1 24 7Z" fill="S"/>'],
+  part:["くもり",'<circle cx="28" cy="12.5" r="6.5" fill="S"/><path d="M28 1V3M38 12.5H36M35.5 5L34 6.5" stroke="S" stroke-width="2.6" stroke-linecap="round"/>C'],
+  cloud:["くもり","C"],
+  fog:["霧",'<path d="M7 13H33M4 20H36M9 27H31" fill="none" stroke="var(--color-control)" stroke-width="3.4" stroke-linecap="round"/>'],
+  drizzle:["小雨",'C<path d="M16 31L15 34M25 31L24 34" stroke="R" stroke-width="2.6" stroke-linecap="round"/>'],
+  rain:["雨",'C<path d="M13 31L11 36M21 31L19 36M29 31L27 36" stroke="R" stroke-width="2.6" stroke-linecap="round"/>'],
+  snow:["雪",'C<path d="M12 33H12.1M20 33H20.1M28 33H28.1M16 38H16.1M24 38H24.1" stroke="R" stroke-width="3.6" stroke-linecap="round"/>'],
+  thunder:["雷雨",'C<path d="M21 25L16 32H21L18 38" fill="none" stroke="S" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>']};
+const skyKey=(c,hr)=>c==null?null:c>=95?"thunder":c>=85||(c>=71&&c<=77)?"snow":c>=61?"rain":c>=51?"drizzle":c>=45?"fog":c===3?"cloud":c===2?"part":hr>=18||hr<5?"moon":"sun";
+const skySvg=k=>'<svg aria-hidden="true" width="28" height="28" viewBox="0 0 40 40">'+SKY[k][1].replace("C",`<path d="${CLOUD}" fill="var(--color-cloud)" stroke="var(--color-ink)" stroke-width="1.8" stroke-linejoin="round"/>`)
+  .replace(/"S"/g,'"var(--color-sun)"').replace(/"R"/g,'"var(--color-rain)"')+"</svg>";
+// 風：データは「吹いてくる方角」。矢印は吹いていく向きに回す
+const DIRS=["北","北東","東","南東","南","南西","西","北西"],dirNo=deg=>Math.round(deg/45)%8;
+const windSvg=n=>`<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" style="transform:rotate(${n*45+180}deg)"><path d="M12 21V4M6 10L12 3L18 10" fill="none" stroke="var(--color-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 // 地点＝tenki.jpの都道府県ページ（服装指数）の地図に出る主要都市（2026-12-01に確認）。北海道は tenki.jp と同じく4地域に分けている
 // 兵庫県は本人が決めた5都市（姫路・神戸・明石・加古川・豊岡）を先頭に、残りの主要都市を後ろに並べている
 // [市区町村, tenki.jpのページの場所, 緯度・経度（国土地理院の住所検索で引いた役所の位置。予報の自動取得と、現在地からいちばん近い地点を選ぶのに使う）]
@@ -446,6 +512,7 @@ const PLACES={
 };
 const SLOTS=[["morning","朝"],["noon","昼"],["night","夜"]];
 // tenki.jpに合わせた時間のとり方（10/27〜29の予報で確認）：朝＝7時ごろ、昼＝10〜15時でいちばん高い気温、夜＝18〜24時でいちばん低い気温
+const SLOT_TIME={morning:"7時ごろ",noon:"10〜15時",night:"18〜24時"};
 const SLOT_HINT={morning:"7時ごろ",noon:"10〜15時の最高",night:"18〜24時の最低"};
 const TONES=["--t1","--t2","--t3","--t4","--t5","--t6","--t7","--t8"];
 const LIMITS=[-15,40];
@@ -556,11 +623,11 @@ const dayName=d=>d===jstMD(0)?"今日":d===jstMD(1)?"明日":d===jstMD(-1)?"昨�
 // ショートカットに貼る Open-Meteo のURL（今日・明日の0〜23時、風速は m/s、日本時間）
 function omUrl(lat,lon){
   return "https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+
-    "&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation_probability&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=2";
+    "&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation_probability,precipitation,weather_code,wind_direction_10m&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=2";
 }
 function slotsOfDay(rows,d){
   const day1=rows.filter(r=>r.d===d);if(!day1.length)return null;
-  const one=r=>r?{t:Math.round(r.t),h:r.h==null?null:Math.round(r.h>0&&r.h<=1?r.h*100:r.h),v:r.v==null?null:Math.round(r.v*10)/10,hr:r.hr}:null;
+  const one=r=>r?{t:Math.round(r.t),h:r.h==null?null:Math.round(r.h>0&&r.h<=1?r.h*100:r.h),v:r.v==null?null:Math.round(r.v*10)/10,hr:r.hr,dir:r.dir??null}:null;
   const best=(list,f)=>list.length?list.reduce((a,b)=>f(b.t,a.t)?b:a):null;
   const inR=(a,b)=>day1.filter(r=>r.hr>=a&&r.hr<=b);
   const morning=one(day1.find(r=>r.hr===7)||day1[0]);
@@ -570,9 +637,22 @@ function slotsOfDay(rows,d){
   const nh=inR(18,23).length,partial=!day1.some(r=>r.hr===7)||!inR(10,15).length||!nh;
   // 傘：出かけている7〜23時でいちばん高い降水確率
   const wet=inR(7,23).filter(r=>r.p!=null),rainTop=wet.length?wet.reduce((a,b)=>b.p>a.p?b:a):null;
-  const rain=rainTop?{p:Math.round(rainTop.p),hr:rainTop.hr}:null;
+  // from＝折りたたみ傘がいる確率に、最初になる時刻
+  const from=wet.find(r=>r.p>=RULES.adjust.rain.fold);
+  const rain=rainTop?{p:Math.round(rainTop.p),hr:rainTop.hr,from:from?from.hr:null}:null;
+  // 朝・昼・夜の空と雨。朝は6〜9時、昼は10〜15時、夜は18〜23時。雨は合計、確率はいちばん高い値
+  [[morning,6,9],[noon,10,15],[night,18,23]].forEach(([x,a,b])=>{
+    const L=inR(a,b),W=L.filter(r=>r.mm!=null),P=L.filter(r=>r.p!=null),C=L.filter(r=>r.c!=null);
+    x.mm=W.length?Math.round(W.reduce((n,r)=>n+r.mm,0)*10)/10:null;x.p=P.length?Math.round(Math.max(...P.map(r=>r.p))):null;x.sky=null;
+    if(!C.length)return;
+    const wetC=C.filter(r=>r.c>=51);
+    if(x.mm>=0.5&&wetC.length){x.sky=skyKey(Math.max(...wetC.map(r=>r.c)),a);return;} // 0.5mm以上降るなら、いちばん強い降り方
+    const dry=C.filter(r=>r.c<51),n={};(dry.length?dry:C).forEach(r=>{const k=skyKey(r.c,r.hr);n[k]=(n[k]||0)+1;}); // それ以外は、いちばん長い空
+    x.sky=Object.keys(n).reduce((p,k)=>n[k]>n[p]?k:p);
+  });
+  const hours=day1.some(r=>r.c!=null)?day1.map(r=>[r.hr,Math.round(r.t),r.h,r.v==null?null:Math.round(r.v*10)/10,r.p,r.mm,r.c,r.dir]):null;
   const ts=day1.map(r=>r.t);
-  return{d,morning,noon,night,rain,partial,lo:Math.round(Math.min(...ts)),hi:Math.round(Math.max(...ts)),
+  return{d,morning,noon,night,rain,partial,hours,lo:Math.round(Math.min(...ts)),hi:Math.round(Math.max(...ts)),
     note:`${d}：朝${morning.hr}時・昼${noon.hr}時（10〜15時で最高）・夜${night.hr}時（18〜23時で最低${nh&&nh<6?"、"+nh+"時間分のみ":""}）${partial?"・この日は一部の時間だけ":""}`};
 }
 // 7時が入っている日を順に。7時がひとつもないときは最初の日だけ
@@ -598,7 +678,8 @@ function parseOpenMeteo(txt){
   const kmh=/km/.test(((o.hourly_units||{}).wind_speed_10m)||"km/h"); // wind_speed_unit=ms を付け忘れたときは km/h なので直す
   const at=(k,i)=>Array.isArray(H[k])&&typeof H[k][i]==="number"?H[k][i]:null;
   const rows=H.time.map((t,i)=>({d:Number(t.slice(5,7))+"/"+Number(t.slice(8,10)),hr:Number(t.slice(11,13)),t:at("temperature_2m",i),
-    h:at("relative_humidity_2m",i),v:at("wind_speed_10m",i)==null?null:at("wind_speed_10m",i)/(kmh?3.6:1),p:at("precipitation_probability",i)}))
+    h:at("relative_humidity_2m",i),v:at("wind_speed_10m",i)==null?null:at("wind_speed_10m",i)/(kmh?3.6:1),p:at("precipitation_probability",i),
+    mm:at("precipitation",i),c:at("weather_code",i),dir:at("wind_direction_10m",i)}))
     .filter(r=>r.t!=null);
   const days=daysFromRows(rows);if(!days.length)return null;
   return{days,src:"Open-Meteo",lat:typeof o.latitude==="number"?o.latitude:null,lon:typeof o.longitude==="number"?o.longitude:null};
@@ -659,12 +740,14 @@ const curDay=()=>state.days&&state.days[state.dayIdx]||null;
 const curDayName=()=>{const v=curDay();return v?dayName(v.d):"きょう";};
 function dayTabsHtml(){
   if(!state.days||!state.days.length)return"";
-  return state.days.map((v,i)=>`<button type="button" class="button chip" data-day="${i}" aria-pressed="${i===state.dayIdx}">${escH(dayName(v.d))}</button>`).join("");
+  return state.days.map((v,i)=>`<button type="button" data-day="${i}" aria-pressed="${i===state.dayIdx}">${escH(dayName(v.d))}</button>`).join("");
 }
 // お知らせはホームと設定の両方に出す。fail＝予報を取れなかったとき（ホームの上に、やり直すボタンと一緒に出す）
-function say(text,fail){
-  document.querySelectorAll("[data-fc-msg]").forEach(p=>{p.textContent=fail&&p.closest("#home")?"":text;});
+// quiet＝ふだんの知らせ（取得時刻など）。ホームでは読み上げだけにして、場所をとらない
+function say(text,fail,quiet){
+  document.querySelectorAll("[data-fc-msg]").forEach(p=>{const home=p.closest("#home");p.textContent=fail&&home?"":text;if(home){p.classList.toggle("vh",!!quiet);p.hidden=!!fail;}});
   $("fc-alert").hidden=!fail;$("fc-alert-msg").textContent=fail?text:"";
+  fitHome();
 }
 // 貼り付けた予報を読む（自動で取った予報は showForecast）
 function applyPaste(){
@@ -672,7 +755,7 @@ function applyPaste(){
   const om=parseOpenMeteo(raw),v=om||parsePaste(raw);
   if(!v){say("朝・昼・夜の数字が見つかりませんでした。ショートカットの1時間ごとの文（12/4 7時=7°C/0.94/1.5 m/s）か、Open-Meteo の結果をそのまま貼り付けてください。");return;}
   fcSeq++;fcFailed=false;state.fetchedAt=null; // 取っている途中の予報があっても、あとから上書きさせない
-  // お知らせは短く：どこの・いつの分を入れたかだけ。くわしい値は「いつ着る？」の表に出る
+  // お知らせは短く：どこの・いつの分を入れたかだけ。くわしい値は天気の表に出る
   const head=[];let placeLine="";
   if(om){
     head.push("Open-Meteo");
@@ -752,9 +835,9 @@ function render(){
   const avg=Math.round(info.reduce((a,s)=>a+s.o,0)/info.length),day=DAYS.find(d=>avg<=d[0]);
   // ひとこと：表を見てもわからないことを1つだけ（上にあるものほど大事）
   const outs=info.filter(s=>s.w==="out");
-  const say=layer&&!coolerOnly&&!coolLayer&&info.some(s=>vOf(s.k)>=5)&&(outs.some(s=>vOf(s.k)>=5)||outL.length)?"風が強い時間があります。羽織りは風を通しにくいものを。"
+  const say=layer&&!coolerOnly&&!coolLayer&&info.some(s=>vOf(s.k)>=5)&&(outs.some(s=>vOf(s.k)>=5)||outL.length)?"風が強いので、羽織りは風を通しにくいものを。"
     :outs.some(s=>s.t>=22&&hOf(s.k)>=75)?"蒸し暑い日です。汗を吸うインナーを。"
-    :gap>=10&&layer?"寒暖差が大きい日です。羽織りは前開きが便利です。":"";
+    :gap>=10&&layer?"寒暖差が大きい日。前開きの羽織りが便利です。":"";
   render.ctx={info,wb,cb,mid,acts,layer:layer&&layer.name,coolerOnly,coolLayer,umbrella,avg,day:day[1]};
 
   // 「いつ着る？」の表
@@ -762,13 +845,15 @@ function render(){
     return `<td class="${k}${l?" l":""}${r?" r":""}"><span>${{on:"着る",out:"外だけ",off:"ぬぐ"}[k]}</span></td>`;};
   const row=(c,cells)=>`<tr><th scope="row"><span class="cloth">${clothSvg(c.pic)}<span class="kp">${nameHtml(c.name)}</span></span></th>${cells}</tr>`;
   const all=["on","on","on"],allCells=all.map((_,i)=>cell(all,i)).join("");
-  const about=state.mode==="index"?"約":"";
-  $("wear").innerHTML=`<caption class="vh">${escH(curDayName())}の服を、朝・昼・夜のいつ着るか</caption><colgroup><col class="name"><col><col><col></colgroup>
-    <thead><tr><th scope="col">いつ着る？</th>${info.map(s=>`<th scope="col">${s.label}<b>${about}${s.t}℃</b><small class="kp">体感<wbr>${s.o}℃</small></th>`).join("")}</tr></thead><tbody>`+
+  const same=info.every(s=>s.w===info[0].w),inside=info.some(s=>s.w!=="out");
+  $("wear").innerHTML=`<caption class="vh">${escH(curDayName())}の服を、朝・昼・夜のいつ着るか</caption><colgroup><col><col class="slot"><col class="slot"><col class="slot"></colgroup>
+    <thead><tr><th scope="col"><b>いつ着る？</b>${same&&inside?`<small class="kp">${whereName(info[0].k).replace("・","・<wbr>")}</small>`:""}</th>${info.map(s=>`<th scope="col"><b>${s.label}</b><small>${SLOT_TIME[s.k]}</small></th>`).join("")}</tr></thead><tbody>`+
     (layer?row(layer,coolerOnly?'<td class="off" colspan="3"><span>室内の冷房が寒いとき</span></td>':acts.map((_,i)=>cell(acts,i)).join("")):"")+
     row(tops,allCells)+row(inner,allCells)+row(bottoms,allCells)+`</tbody>`;
-  $("where-line").textContent=info.every(s=>s.w==="out")?"":"おもにいる場所："+(info.every(s=>s.w===info[0].w)?"一日中 "+whereName("morning"):info.map(s=>s.label+" "+whereName(s.k)).join("／"));
-  $("rain").innerHTML=rp===null?"":(umbrella?UMBRELLA:"")+`<span>${umbrella?`<b>${umbrella}を持つ。</b>${state.rain.hr}時ごろの降水確率 ${rp}%`:`傘はいりません。降水確率は最大${rp}%`}</span>`;
+  $("where-line").textContent=!inside||same?"":"おもにいる場所："+info.map(s=>s.label+" "+whereName(s.k)).join("／");
+  const from=state.rain&&state.rain.from;
+  $("rain").innerHTML=umbrella?UMBRELLA+`<span><b>${umbrella}も持つ。</b><small>${from==null?"降水確率 "+rp+"%":from<=7?"朝から降りそう":from+"時から降りそう"}</small></span>`:"";
+  renderWx(info);
 
   // 基準表
   const on=new Set(info.map(s=>s.b));
@@ -783,13 +868,55 @@ function render(){
   $("feel").innerHTML=no?"":`${escH(curDayName())}は<b>${day[2]}</b>（体感の平均${avg}℃）${old?"※古い予報です":""}`;
   $("today-main").innerHTML=(no?fcFailed?["予報がないので、","服を決められません。"]:["予報を待っています…"]:head).map(x=>`<span class="kp">${nameHtml(x)}</span>`).join("");
   $("comment").textContent=no?"":say;$("comment").hidden=no||!say;$("feel").hidden=no;
-  $("wear-card").hidden=$("shift-box").hidden=no;
-  $("where-line").hidden=no||!$("where-line").textContent;$("rain").hidden=no||rp===null;
+  $("wear-card").hidden=$("wx-card").hidden=$("shift-box").hidden=no;
+  $("where-line").hidden=no||!$("where-line").textContent;$("rain").hidden=no||!umbrella;
+  $("shift-result").textContent=no?"":curDayName()+"は、"+head.join("");
   $("input-result").textContent=no?"気温を入れると、服が決まります。":head.join("");
   $("see-home").disabled=no;
   if(no)document.documentElement.removeAttribute("data-temp");else document.documentElement.setAttribute("data-temp",day[1]);
   paintBar();
   save();
+  fitHome();
+}
+/* 天気の表。朝・昼・夜と、時間ごと（今日は今の時刻から次の日の朝6時まで、ほかの日は6時から）
+   手で入れた気温や、ショートカットの文には天気がないので、ある行だけ出す */
+function hourList(){
+  const v=curDay();if(!v||!v.hours)return null;
+  const today=v.d===jstMD(0),now=Number(new Date().toLocaleString("en-US",{timeZone:"Asia/Tokyo",hour:"numeric",hourCycle:"h23"}));
+  const make=(a,next)=>({name:next?"翌"+a[0]+"時":today&&a[0]===now?"今":a[0]+"時",sky:skyKey(a[6],a[0]),t:a[1],o:a[2]==null||a[3]==null?null:Math.round(apparent(a[1],a[2],a[3]))+Number(state.adj),v:a[3],p:a[4],mm:a[5],dir:a[7]});
+  const list=v.hours.filter(a=>a[0]>=(today?now:6)).map(a=>make(a));
+  const next=today&&state.days[state.dayIdx+1];
+  if(next&&next.d===jstMD(1)&&next.hours)list.push(...next.hours.filter(a=>a[0]<=6).map(a=>make(a,true)));
+  return list.length?list:null;
+}
+function renderWx(info){
+  const v=curDay(),hours=hourList(),hour=state.wx==="hour"&&!!hours,about=state.mode==="index"?"約":"";
+  const cols=hour?hours:info.map(s=>{const x=v&&v[s.k]||{};return{name:s.label,sky:x.sky,t:s.t,o:s.o,v:v?x.v:vOf(s.k),p:x.p,mm:x.mm,dir:x.dir};});
+  const has=k=>cols.some(c=>c[k]!=null),val=(x,u)=>x==null?"－":x+u;
+  const row=(a,b,f)=>`<tr><th scope="row"><b>${a}</b>${b?`<small>${b}</small>`:""}</th>${cols.map(c=>`<td>${f(c)}</td>`).join("")}</tr>`;
+  const wind=has("dir")?row("風の方角","速さ",c=>(c.dir==null?"<b>－</b>":`<b class="dir">${windSvg(dirNo(c.dir))}${DIRS[dirNo(c.dir)]}</b>`)+`<small>${val(c.v,"m/s")}</small>`)
+    :has("v")?row("風の速さ","",c=>`<b>${val(c.v,"m/s")}</b>`):"";
+  $("wx").className="wx-t"+(hour?" hour":"");
+  $("wx").innerHTML=`<caption class="vh">${escH(curDayName())}の天気（${hour?"時間ごと":"朝・昼・夜"}）</caption><colgroup><col class="name">${cols.map(()=>'<col class="slot">').join("")}</colgroup>
+    <thead><tr${has("sky")?"":' style="height:auto"'}><td></td>${cols.map(c=>`<th scope="col"><b>${c.name}</b>${c.sky?skySvg(c.sky)+SKY[c.sky][0]:""}</th>`).join("")}</tr></thead><tbody>`+
+    row("気温","体感",c=>`<b class="deg">${about}${c.t}℃</b><small>${val(c.o,"℃")}</small>`)+
+    (has("mm")?row("降水量","確率",c=>`<b>${val(c.mm,"mm")}</b><small>${val(c.p,"%")}</small>`):has("p")?row("降水確率","",c=>`<b>${val(c.p,"%")}</b>`):"")+wind+"</tbody>";
+  const box=$("wx-box");
+  if(hour){box.tabIndex=0;box.setAttribute("role","region");box.setAttribute("aria-label","時間ごとの天気。横に動かせます");}
+  else{box.removeAttribute("tabindex");box.removeAttribute("role");box.removeAttribute("aria-label");box.scrollLeft=0;}
+  $("wx-note").textContent=hour?"横に動かすと、続きの時間が見られます。":"気温は、昼がいちばん高い時、夜がいちばん低い時。";
+  $("wx-view").hidden=!hours;$("wx-src").style.visibility=v&&v.hours?"":"hidden";
+  document.querySelectorAll("button[data-wx]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.wx==="hour")===hour)));
+}
+/* ホームを、見えている高さに合わせる。余った高さを服と天気の行に分ける（1行につき16pxまで）。
+   足りないときは、天気の補足の1行を隠し、行を3pxまで詰める。それでも足りなければ、文字は縮めず縦に動かしてもらう */
+function fitHome(){
+  const home=$("home"),root=document.documentElement;if(home.hidden)return;
+  const css=getComputedStyle(root),see=root.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);
+  home.style.setProperty("--grow","0px");$("wx-note").hidden=false;
+  if(see<home.offsetHeight)$("wx-note").hidden=true;
+  const rows=home.querySelectorAll("tbody tr").length+2; // ＋2は、天気の見出しと枠のすき間の分
+  home.style.setProperty("--grow",Math.max(-3,Math.min(16,Math.floor((see-home.offsetHeight)/rows*2)/2))+"px");
 }
 // 端末の上の帯も、背景と同じ色にする
 function paintBar(){const c=getComputedStyle(document.body).backgroundColor;document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute("content",c));}
@@ -821,6 +948,7 @@ function showView(settings){
   if(settings===!$("settings").hidden)return;
   if(settings)homeY=scrollY;
   $("settings").hidden=!settings;$("home").hidden=settings;
+  if(!settings)fitHome();
   scrollTo(0,settings?0:homeY);
   $(settings?"settings-title":"open-settings").focus({preventScroll:true});
 }
@@ -831,6 +959,7 @@ function openSettings(part){
 function closeSettings(){if(!$("settings").hidden)history.back();}
 window.addEventListener("popstate",e=>showView(!!(e.state&&e.state.view==="settings")));
 $("open-settings").addEventListener("click",()=>openSettings());
+$("open-place").addEventListener("click",()=>{openSettings();$("place-box").scrollIntoView();$("pref").focus({preventScroll:true});});
 $("open-input").addEventListener("click",()=>openSettings("d-input"));
 $("close-settings").addEventListener("click",closeSettings);
 $("see-home").addEventListener("click",()=>{homeY=0;closeSettings();});
@@ -846,6 +975,9 @@ try{themePref=localStorage.getItem("fukuerabi-theme")||"system";}catch(e){}
 applyTheme(themePref);
 document.querySelectorAll("button[data-theme-set]").forEach(b=>b.addEventListener("click",()=>{
   themePref=b.dataset.themeSet;applyTheme(themePref);try{localStorage.setItem("fukuerabi-theme",themePref);}catch(e){}}));
+document.querySelectorAll("button[data-wx]").forEach(b=>b.addEventListener("click",()=>{state.wx=b.dataset.wx;$("wx-box").scrollLeft=0;render();}));
+addEventListener("resize",fitHome);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitHome);
 render();syncDay();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",paintBar);
 if(history.state&&history.state.view==="settings")showView(true); // 設定を開いたまま読み直したとき
@@ -875,7 +1007,7 @@ function readCache(){
 const kmOf=(a,lat,lon)=>Math.hypot((a.lat-lat)*111,(a.lon-lon)*111*Math.cos(lat*Math.PI/180));
 // その場所の保存。現在地は少し動くので、5km以内なら同じ予報を使う
 const findCache=(lat,lon,how)=>readCache().filter(c=>kmOf(c,lat,lon)<=(how==="here"?5:0.1)).sort((a,b)=>b.at-a.at)[0]||null;
-const isFresh=c=>!!c&&Date.now()-c.at<CACHE_MS&&c.days.some(d=>d.d===jstMD(1));
+const isFresh=c=>!!c&&Date.now()-c.at<CACHE_MS&&c.days.some(d=>d.d===jstMD(1))&&c.days.every(d=>d.hours); // hours がないのは、天気を取る前の版の保存
 function writeCache(c){
   const list=[c,...readCache().filter(x=>kmOf(x,c.lat,c.lon)>0.1)].slice(0,CACHE_MAX);
   try{localStorage.setItem(CACHE_KEY,JSON.stringify(list));}catch(e){} // 保存できない端末では、毎回取るだけ
@@ -895,7 +1027,7 @@ function showForecast(c,how,note){
   fcFailed=false;
   // もう出している予報なら、選んでいる日や「薄着に・厚着に」をそのままにする
   if(state.noFc||state.fetchedAt!==c.at){state.days=c.days;state.fetchedAt=c.at;applyDay(Math.max(0,firstDay(c.days)));}else render();
-  say(`${note||""}${how==="here"?"現在地（"+state.city+"の近く）":state.city}の予報（${hm(c.at)}に取得）`);
+  say(`${note||""}${how==="here"?"現在地（"+state.city+"の近く）":state.city}の予報（${hm(c.at)}に取得）`,false,!note);
 }
 async function fetchForecast(lat,lon,how,opt){
   opt=opt||{};
@@ -903,7 +1035,7 @@ async function fetchForecast(lat,lon,how,opt){
   const setPlace=()=>{if(how!=="here")return;const near=nearestPlace(lat,lon);
     if(near&&near.km<=25){state.pref=near.pref;state.city=near.city;$("pref").value=near.pref;buildCities();}};
   if(!opt.force&&isFresh(saved)){setPlace();showForecast(saved,how,opt.note);return;}
-  say("予報を取っています…");
+  say("予報を取っています…",false,!state.noFc);
   try{
     const c=await requestForecast(lat,lon);
     if(seq!==fcSeq)return; // 待っている間に、別の地点を選んだ・予報を貼った
