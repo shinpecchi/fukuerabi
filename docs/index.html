@@ -24,7 +24,7 @@
 /* 見た目の決まりは DESIGN.md。色・角丸は役目の名前（--color-*・--radius-*）で書く */
 :root{
   color-scheme:light;
-  --color-surface:#ffffff; --color-sky:#bddded; --color-accent:#b04709; --color-accent-text:#b04709; --color-on-accent:#ffffff;
+  --color-surface:#ffffff; --color-sky:#bddded; --color-sky-soft:#e4f1f8; --color-accent:#b04709; --color-accent-text:#b04709; --color-on-accent:#ffffff;
   --color-ink:#22384d; --color-sub:#52677a; --color-edge:#22384d; --color-line:#d6dbe1; --color-control:#7b8fa1;
   --color-sun:#e59a1c; --color-rain:#2f7fb0; --color-cloud:#e6edf3; /* 天気の絵だけに使う */
   --shadow-floating:0 2px 8px rgba(34,56,77,.14);
@@ -40,11 +40,11 @@
 :root[data-temp="warm"]{--page-l:#fff8e3;--today-l:#ffe7a8;--page-d:#221c10;--today-d:#4b3c17}
 :root[data-temp="hot"]{--page-l:#fff0e6;--today-l:#ffd0b3;--page-d:#28170f;--today-d:#5c3018}
 :root[data-theme="dark"]{
-  color-scheme:dark; --color-surface:#20303f; --color-sky:#2f5168; --color-accent-text:#ffb07a;
+  color-scheme:dark; --color-surface:#20303f; --color-sky:#2f5168; --color-sky-soft:#273f50; --color-accent-text:#ffb07a;
   --color-ink:#edf3f8; --color-sub:#a9bac8; --color-edge:#a9bac8; --color-line:#40566a; --color-sun:#f2b84b; --color-rain:#8cc8ea; --color-cloud:#5b6f82; --shadow-floating:none;
   --color-page:var(--page-d); --color-today:var(--today-d)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  color-scheme:dark; --color-surface:#20303f; --color-sky:#2f5168; --color-accent-text:#ffb07a;
+  color-scheme:dark; --color-surface:#20303f; --color-sky:#2f5168; --color-sky-soft:#273f50; --color-accent-text:#ffb07a;
   --color-ink:#edf3f8; --color-sub:#a9bac8; --color-edge:#a9bac8; --color-line:#40566a; --color-sun:#f2b84b; --color-rain:#8cc8ea; --color-cloud:#5b6f82; --shadow-floating:none;
   --color-page:var(--page-d); --color-today:var(--today-d)}}
 *{box-sizing:border-box}
@@ -121,8 +121,7 @@ p{text-wrap:pretty}
 .wear .on span{background:var(--color-sky);font-weight:700}
 .wear .out span{background:var(--color-accent);color:var(--color-on-accent);font-weight:700}
 .wear .off span{color:var(--color-sub)}
-.wear .open span{border:1px solid var(--color-control);font-weight:700}
-.wear .open:not(.l) span{border-left:0} .wear .open:not(.r) span{border-right:0}
+.wear .open span{background:var(--color-sky-soft)} /* 押せないので、ボタンに見える枠線は付けない */
 .wear .l span{border-top-left-radius:18px;border-bottom-left-radius:18px}
 .wear .r span{border-top-right-radius:18px;border-bottom-right-radius:18px}
 .wear .out+.out.l span,.wear .out+.on span{margin-left:2px}
