@@ -117,14 +117,11 @@ p{text-wrap:pretty}
 .wear .cloth{display:flex;align-items:center;gap:6px;font-weight:700;line-height:1.15}
 .wear .cloth svg{flex:none}
 .wear td{text-align:center}
-.wear td span{display:grid;place-items:center;min-height:calc(28px + var(--grow)*.5);padding:2px;line-height:1.2}
+.wear td span{display:grid;place-items:center;margin:0 2px;border-radius:18px;min-height:calc(28px + var(--grow)*.5);padding:2px;line-height:1.2}
 .wear .on span{background:var(--color-sky);font-weight:700}
 .wear .out span{background:var(--color-accent);color:var(--color-on-accent);font-weight:700}
 .wear .off span{color:var(--color-sub)}
 .wear .open span{background:var(--color-sky-soft)} /* 押せないので、ボタンに見える枠線は付けない */
-.wear .l span{border-top-left-radius:18px;border-bottom-left-radius:18px}
-.wear .r span{border-top-right-radius:18px;border-bottom-right-radius:18px}
-.wear .out+.out.l span,.wear .out+.on span{margin-left:2px}
 .where{border-top:1px solid var(--color-line);padding:4px 0;line-height:1.35}
 
 /* 天気の表。「時間ごと」のときだけ、横に動く */
@@ -871,8 +868,7 @@ function render(){
   render.ctx={info,wb,cb,mid,acts,three,coldT,openMid,midActs:three?midActs:null,middle:middle&&middle.name,tops:tops.name,layer:layer&&layer.name,coolerOnly,coolLayer,umbrella,avg,day:day[1]};
 
   // 「いつ着る？」の表
-  const cell=(list,i)=>{const k=list[i],join=k==="on"||k==="open",l=!join||list[i-1]!==k,r=!join||list[i+1]!==k;
-    return `<td class="${k}${l?" l":""}${r?" r":""}"><span>${{on:"着る",open:"開ける",out:"外だけ",off:"ぬぐ"}[k]}</span></td>`;};
+  const cell=(list,i)=>`<td class="${list[i]}"><span>${{on:"着る",open:"開ける",out:"外だけ",off:"ぬぐ"}[list[i]]}</span></td>`;
   const row=(c,cells)=>`<tr><th scope="row"><span class="cloth">${clothSvg(c.pic)}<span class="kp">${nameHtml(c.name)}</span></span></th>${cells}</tr>`;
   const all=["on","on","on"],allCells=all.map((_,i)=>cell(all,i)).join("");
   const same=info.every(s=>s.w===info[0].w),inside=info.some(s=>s.w!=="out");
