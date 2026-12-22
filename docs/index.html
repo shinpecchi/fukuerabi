@@ -121,6 +121,8 @@ p{text-wrap:pretty}
 .wear .on span{background:var(--color-sky);font-weight:700}
 .wear .out span{background:var(--color-accent);color:var(--color-on-accent);font-weight:700}
 .wear .off span{color:var(--color-sub)}
+.wear .open span{border:1px solid var(--color-control);font-weight:700}
+.wear .open:not(.l) span{border-left:0} .wear .open:not(.r) span{border-right:0}
 .wear .l span{border-top-left-radius:18px;border-bottom-left-radius:18px}
 .wear .r span{border-top-right-radius:18px;border-bottom-right-radius:18px}
 .wear .out+.out.l span,.wear .out+.on span{margin-left:2px}
@@ -376,6 +378,10 @@ details>.group{padding-bottom:16px}
    "cool": 24,
    "warm": 22,
    "none": 0},
+  "middle": {
+   "below": 16, "light": 10, "warm": 5, "down": 0,
+   "open": 16, "off": 20, "outer": 12, "step": 4,
+   "note": "中間着のルール（仮の値。体感℃）。いちばん寒い時間が below 未満なら中間着、light 未満なら軽い上着、warm 未満なら暖かい上着、down 未満ならダウンも足す。その時間が open 以上なら中間着の前を開け、off 以上ならぬぐ。上着は outer 未満の時間に着る。step は「薄着に・厚着に」で動かす幅"},
   "rain": {
    "fold": 40,
    "umbrella": 70,
@@ -399,6 +405,12 @@ const CLOTHES=[
   ["outer","plain",0,0,"撥水ダウン","冬","puffer"],["outer","plain",1,1,"ウールのコート","冬","coat"],["outer","plain",2,2,"撥水の薄手コート","秋冬春","coat"],["outer","plain",3,3,"薄手のダウンベスト","秋春","vest"],["outer","plain",7,7,"綿の薄手カーディガン","夏","cardigan"],
   ["outer","daily",0,0,"中わたコート","冬","puffer"],["outer","daily",1,1,"フード付きコート","冬","coat"],["outer","daily",2,2,"裏地付きブルゾン","秋冬春","jacket"],["outer","daily",3,3,"薄手のブルゾン","秋春","jacket"],["outer","daily",7,7,"薄手カーディガン","夏","cardigan"],
 
+  // middle＝前が開く中間着。かぶる中間着は、下の tops の 0〜3（ニット・スウェット）を使う
+  ["middle","func",0,1,"ジップのフリース","冬","zip"],["middle","func",2,3,"洗えるカーディガン","秋冬春","cardigan"],
+  ["middle","trend",0,1,"ゆったりジップニット","冬","zip"],["middle","trend",2,3,"ゆったりカーディガン","秋冬春","cardigan"],
+  ["middle","plain",0,1,"ウールのカーディガン","冬","cardigan"],["middle","plain",2,3,"綿のカーディガン","秋冬春","cardigan"],
+  ["middle","daily",0,1,"厚手のカーディガン","冬","cardigan"],["middle","daily",2,3,"薄手のジップスウェット","秋冬春","zip"],
+
   ["tops","func",0,1,"防風ニット","冬","knit"],["tops","func",2,2,"フリース","秋冬春","knit"],["tops","func",3,3,"洗えるセーター","秋春","knit"],["tops","func",4,4,"さらっとした長袖T","春秋","long"],["tops","func",5,5,"しわ防止シャツ","春秋","shirt"],["tops","func",6,7,"冷感T","夏","short"],
   ["tops","trend",0,1,"ざっくりニット","冬","knit"],["tops","trend",2,2,"ゆったりスウェット","秋冬春","knit"],["tops","trend",3,3,"短め丈のニット","秋春","knit"],["tops","trend",4,4,"ゆったり長袖T","春秋","long"],["tops","trend",5,5,"ゆったりシャツ","春秋","shirt"],["tops","trend",6,7,"ゆったり半袖T","夏","short"],
   ["tops","plain",0,1,"ウールのセーター","冬","knit"],["tops","plain",2,2,"綿のスウェット","秋冬春","knit"],["tops","plain",3,3,"綿のセーター","秋春","knit"],["tops","plain",4,4,"綿の長袖T","春秋","long"],["tops","plain",5,5,"洗いざらしの綿シャツ","春秋","shirt"],["tops","plain",6,7,"天竺の半袖T","夏","short"],
@@ -415,7 +427,7 @@ const CLOTHES=[
   ["bottoms","daily",0,1,"裏地付きチノ","冬","pants"],["bottoms","daily",2,5,"テーパードパンツ","春秋冬","pants"],["bottoms","daily",6,6,"薄手のパンツ","夏","pants"],["bottoms","daily",7,7,"ショーツ","夏","shorts"]
 ].map(([part,style,from,to,name,season,pic])=>({part,style,from,to,name,season,pic}));
 const CARDIGAN={part:"outer",name:"カーディガン",season:"春秋",pic:"cardigan"}; // 16〜20℃の羽織り。どの特徴でも同じ
-const PARTS=[["outer","羽織り"],["tops","トップス"],["inner","インナー"],["bottoms","ボトムス"]];
+const PARTS=[["outer","上着・羽織り"],["middle","中間着"],["tops","トップス"],["inner","インナー"],["bottoms","ボトムス"]];
 // 服の絵（自分で描いた線画）：[形, 中の線, 布の色]
 const BODY="M14 6L6 9L3 29L8 30L10 17L10 35L30 35L30 17L32 30L37 29L34 9L26 6";
 const PICS={
@@ -424,6 +436,7 @@ const PICS={
   jacket:[BODY+"L20 9Z","M20 9V35M10 31H30M13 25H16M24 25H27","#8fa77a"],
   vest:["M14 6L10 9L12 17L10 20V35H30V20L28 17L30 9L26 6L20 9Z","M20 9V35M11 21H29M10 28H30","#8fa77a"],
   cardigan:[BODY+"L20 18Z","M20 18V35M17 23H17.1M17 29H17.1","#c9c4bf"],
+  zip:[BODY+"Q20 11 14 6Z","M14 6Q20 13 26 6M20 11V35M21.5 14V17M10 32H30","#c9c4bf"],
   knit:[BODY+"Q20 11 14 6Z","M14 6Q20 14 26 6M10 32H30","#c9c4bf"],
   long:[BODY+"Q20 11 14 6Z","M14 6Q20 13 26 6","#ffffff"],
   shirt:[BODY+"L20 10Z","M14 6L17 13L20 10L23 13L26 6M20 10V35","#dfeaf5"],
@@ -521,7 +534,7 @@ const IDX=RULES.index.map(x=>[x.index,x.temp,x.label]);
 const $=id=>document.getElementById(id);
 
 const state={mode:"temp",idx:{morning:50,noon:70,night:50},t:{morning:14,noon:25,night:18},pref:"兵庫県",city:"神戸市",
-  styles:{outer:"plain",tops:"plain",inner:"plain",bottoms:"plain"},adj:0,h:{morning:60,noon:60,night:60},v:{morning:2,noon:2,night:2},where:{morning:"out",noon:"out",night:"out"},shift:0,edited:false,
+  styles:{outer:"plain",middle:"plain",tops:"plain",inner:"plain",bottoms:"plain"},adj:0,h:{morning:60,noon:60,night:60},v:{morning:2,noon:2,night:2},where:{morning:"out",noon:"out",night:"out"},shift:0,edited:false,
   noFc:true,       // 今の地点・今日の予報がまだない（服を出さない）
   fetchedAt:null}; // 自動で取った時刻。貼った予報のときは null
 // 予報の取得の番号。新しく取り始める・貼り付けるたびに増やし、番号が古い返事は使わない
@@ -533,6 +546,7 @@ function load(){try{const s=JSON.parse(localStorage.getItem("fukuerabi")||"null"
   Object.assign(state,s,{t:Object.assign({},state.t,s.t||{}),idx:Object.assign({},state.idx,s.idx||{}),styles:Object.assign({},state.styles,s.styles||{}),where:Object.assign({},state.where,s.where||{}),h:Object.assign({},state.h,s.h||{}),v:Object.assign({},state.v,s.v||{})});
   delete state.wind;delete state.hum;
   delete state.brand;delete state.brands; // 前の版の店選びは使わない（服の特徴は初めの値に戻る）
+  if(s.styles&&!s.styles.middle)state.styles.middle=state.styles.tops; // 中間着がない前の版の保存は、トップスと同じ特徴にする
   state.shift=0;if(s.noFc===undefined)state.noFc=!state.edited;PARTS.forEach(([k])=>{if(!Object.hasOwn(STYLES,state.styles[k]))state.styles[k]="plain";});}catch(e){}}
 function save(){try{const c=Object.assign({},state);delete c.shift;localStorage.setItem("fukuerabi",JSON.stringify(c));}catch(e){}}
 
@@ -557,6 +571,13 @@ const clampB=b=>Math.max(0,Math.min(7,b));
 // その種類・特徴で、気温帯 b に着る服（なければ null。羽織りは16〜30℃の帯にない）
 const findCloth=(part,style,b)=>CLOTHES.find(c=>c.part===part&&c.style===style&&c.from<=b&&b<=c.to)||null;
 const item=(part,b)=>findCloth(part,state.styles[part],clampB(b));
+// 中間着の上に着る上着。t＝いちばん寒い時間の、外の体感（RULES.adjust.middle）
+const MID=RULES.adjust.middle;
+const outerOver=t=>t>=MID.light?null:item("outer",t>=MID.warm?2:t>=MID.down?1:0);
+// 中間着の下に着る土台。長袖シャツか、それより暑い時間があれば半袖
+const baseTop=wb=>item("tops",Math.max(wb,5));
+// 中間着：open＝前が開く服（b＝いちばん寒い時間の気温帯）、かぶる服はトップスのニット・スウェットから
+const middleOf=(open,b)=>open?item("middle",Math.min(b,3)):findCloth("tops",state.styles.middle,Math.min(b,3));
 function idxFromT(t){const L=RULES.index;for(const x of L){if(t<x.below)return x.index;}return L[L.length-1].index;}
 
 /* 場所 */
@@ -798,27 +819,36 @@ function render(){
     c.innerHTML=state.mode==="index"?`<b>${idxRow(state.idx[s.k])[2]}</b><span>${BANDS[s.b].fine}・約${s.t}℃</span>`
       :`<b>${BANDS[s.b].fine}</b><span>服装指数 ${s.ix}・体感 ${s.f}℃</span>`;});
 
-  // 1日1セット。脱ぎ着する「羽織り」1枚で朝・昼・夜を調整する
+  // 1日1セット。寒い日は「中間着」と「上着」の2枚、それより暖かい日は「羽織り」1枚で、朝・昼・夜を調整する
   // 「そのまま」が基準。薄着に=全体を1段うすい服に、厚着に=1段あつい服に
   const sh=state.shift;
   const sb=s=>clampB(s.b+sh);
   // wb＝いちばん暖かい時間（すごす場所の気温）、cb＝いちばん寒い時間（外の気温も入れる）
   const wb=clampB(warm.b+sh),cb=clampB(Math.min(...info.map(s=>s.ob))+sh),mid=Math.floor((cb+wb)/2);
+  // 中間着の日（いちばん寒い時間が16℃未満）は、土台＋中間着＋上着の3枚で調整する
+  const te=s=>s.f+sh*MID.step,teOut=s=>s.of+sh*MID.step,coldT=Math.min(...info.map(teOut));
+  const three=coldT<MID.below;
+  // 暖房の室内：外が寒ければ、ぬがずに前を開けておく（少し外に出るときに、前を閉められるように）
+  const warmIn=s=>s.w==="warm"&&teOut(s)<MID.below;
+  const openMid=three&&info.some(s=>warmIn(s)||te(s)>=MID.open); // 前が開く服にするか
+  const middle=three?middleOf(openMid,openMid?cb:wb):null;
+  const midActs=info.map(s=>warmIn(s)?"open":te(s)<MID.open?"on":te(s)<MID.off?"open":"off");
   // 羽織り：いちばん寒い時間に合わせる。アウターがない帯（16〜20℃）はカーディガンを羽織りにする
   let layer=null;
-  if(item("outer",cb)&&(cb<wb||cb<=3||cb===7))layer=item("outer",cb);
+  if(three)layer=outerOver(coldT);
+  else if(item("outer",cb)&&(cb<wb||cb<=3||cb===7))layer=item("outer",cb);
   else if(cb===4)layer=CARDIGAN;
-  let coolerOnly=cb===7&&wb===7; // 真夏：室内の冷房用
+  let coolerOnly=!three&&cb===7&&wb===7; // 真夏：室内の冷房用
   // 冷房の効いた室内で過ごす時間があり、外が暑い日は「冷房用の羽織り」を1枚
   const coolSlots=info.filter(s=>s.w==="cool");
   let coolLayer=false;
-  if(!layer&&coolSlots.length&&wb>=6){layer=item("outer",7);coolLayer=true;}
+  if(!three&&!layer&&coolSlots.length&&wb>=6){layer=item("outer",7);coolLayer=true;}
   if(coolerOnly&&coolSlots.length){coolerOnly=false;coolLayer=true;}
   // トップス：いちばん暖かい時間に1枚で過ごせるもの。インナーとボトムスは脱げないので、寒い時間と暖かい時間の間をとる
-  const tops=item("tops",wb),inner=item("inner",mid),bottoms=item("bottoms",mid);
-  const wear=s=>!!layer&&!coolerOnly&&(coolLayer?s.w==="cool":(sb(s)<wb||sb(s)<=3||(cb===4&&wb===4))); // その時間に羽織りを着るか
+  const tops=three?baseTop(wb):item("tops",wb),inner=item("inner",mid),bottoms=item("bottoms",mid);
+  const wear=s=>!!layer&&!coolerOnly&&(three?te(s)<MID.outer:coolLayer?s.w==="cool":(sb(s)<wb||sb(s)<=3||(cb===4&&wb===4))); // その時間に羽織りを着るか
   // すごす場所（暖房の室内など）では脱ぐが、外に出るときは着る時間
-  const wearOut=s=>!!layer&&!coolerOnly&&!coolLayer&&!wear(s)&&s.w!=="out"&&(clampB(s.ob+sh)<wb||clampB(s.ob+sh)<=3);
+  const wearOut=s=>!!layer&&!coolerOnly&&!coolLayer&&!wear(s)&&s.w!=="out"&&(three?teOut(s)<MID.outer:clampB(s.ob+sh)<wb||clampB(s.ob+sh)<=3);
   const acts=info.map(s=>wear(s)?"on":wearOut(s)?"out":"off");
   const onL=info.filter(wear).map(s=>s.label),outL=info.filter(wearOut).map(s=>s.label);
   // 傘：降水確率40%以上で折りたたみ傘、70%以上で傘（Qiitaの服装通知Botの記事のしきい値。仮のルール）
@@ -826,7 +856,9 @@ function render(){
   const umbrella=rp===null||rp<R.fold?null:rp>=R.umbrella?"傘":"折りたたみ傘";
 
   // 今日の服の答え
-  const head=!layer?[tops.name+"で","過ごせます。"]:coolerOnly?[tops.name+"に、",layer.name+"も持つ。"]
+  const head=three?!layer?[tops.name+"に、",middle.name+"。"]
+      :[middle.name+"に、",(onL.length?"":"外では")+layer.name+"。"]
+    :!layer?[tops.name+"で","過ごせます。"]:coolerOnly?[tops.name+"に、",layer.name+"も持つ。"]
     :coolLayer?[tops.name+"に、","室内では"+layer.name+"。"]
     :onL.length?[tops.name+"に、",layer.name+"。"]:[tops.name+"に、","外では"+layer.name+"。"];
   // どんな日か：外の体感の平均（四捨五入して整数にしてから決める）
@@ -835,28 +867,36 @@ function render(){
   const outs=info.filter(s=>s.w==="out");
   const say=layer&&!coolerOnly&&!coolLayer&&info.some(s=>vOf(s.k)>=5)&&(outs.some(s=>vOf(s.k)>=5)||outL.length)?"風が強いので、羽織りは風を通しにくいものを。"
     :outs.some(s=>s.t>=22&&hOf(s.k)>=75)?"蒸し暑い日です。汗を吸うインナーを。"
-    :gap>=10&&layer?"寒暖差が大きい日。前開きの羽織りが便利です。":"";
-  render.ctx={info,wb,cb,mid,acts,layer:layer&&layer.name,coolerOnly,coolLayer,umbrella,avg,day:day[1]};
+    :three&&info.some(warmIn)?"少し外に出るときは、前を閉めて。"
+    :gap>=10&&layer&&!three?"寒暖差が大きい日。前開きの羽織りが便利です。":"";
+  render.ctx={info,wb,cb,mid,acts,three,coldT,openMid,midActs:three?midActs:null,middle:middle&&middle.name,tops:tops.name,layer:layer&&layer.name,coolerOnly,coolLayer,umbrella,avg,day:day[1]};
 
   // 「いつ着る？」の表
-  const cell=(list,i)=>{const k=list[i],join=k==="on",l=!join||list[i-1]!==k,r=!join||list[i+1]!==k;
-    return `<td class="${k}${l?" l":""}${r?" r":""}"><span>${{on:"着る",out:"外だけ",off:"ぬぐ"}[k]}</span></td>`;};
+  const cell=(list,i)=>{const k=list[i],join=k==="on"||k==="open",l=!join||list[i-1]!==k,r=!join||list[i+1]!==k;
+    return `<td class="${k}${l?" l":""}${r?" r":""}"><span>${{on:"着る",open:"開ける",out:"外だけ",off:"ぬぐ"}[k]}</span></td>`;};
   const row=(c,cells)=>`<tr><th scope="row"><span class="cloth">${clothSvg(c.pic)}<span class="kp">${nameHtml(c.name)}</span></span></th>${cells}</tr>`;
   const all=["on","on","on"],allCells=all.map((_,i)=>cell(all,i)).join("");
   const same=info.every(s=>s.w===info[0].w),inside=info.some(s=>s.w!=="out");
   $("wear").innerHTML=`<caption class="vh">${escH(curDayName())}の服を、朝・昼・夜のいつ着るか</caption><colgroup><col><col class="slot"><col class="slot"><col class="slot"></colgroup>
     <thead><tr><th scope="col"><b>いつ着る？</b>${same&&inside?`<small class="kp">${whereName(info[0].k).replace("・","・<wbr>")}</small>`:""}</th>${info.map(s=>`<th scope="col"><b>${s.label}</b><small>${SLOT_TIME[s.k]}</small></th>`).join("")}</tr></thead><tbody>`+
     (layer?row(layer,coolerOnly?'<td class="off" colspan="3"><span>室内の冷房が寒いとき</span></td>':acts.map((_,i)=>cell(acts,i)).join("")):"")+
+    (middle?row(middle,midActs.map((_,i)=>cell(midActs,i)).join("")):"")+
     row(tops,allCells)+row(inner,allCells)+row(bottoms,allCells)+`</tbody>`;
   $("where-line").textContent=!inside||same?"":"おもにいる場所："+info.map(s=>s.label+" "+whereName(s.k)).join("／");
   const from=state.rain&&state.rain.from;
   $("rain").innerHTML=umbrella?UMBRELLA+`<span><b>${umbrella}も持つ。</b><small>${from==null?"降水確率 "+rp+"%":from<=7?"朝から降りそう":from+"時から降りそう"}</small></span>`:"";
   renderWx(info);
 
-  // 基準表
+  // 基準表（一日中その気温だったときの服）
+  const tableCell=(k,i)=>{const n=c=>c?c.name:"なし";
+    if(i>3)return n(k==="outer"&&i===4?CARDIGAN:item(k,i));
+    if(k==="middle")return n(middleOf(false,i))+"か"+n(middleOf(true,i));
+    if(k==="tops")return n(baseTop(i));
+    if(k==="outer")return i===0?n(outerOver(0))+"（0℃未満は"+n(outerOver(-1))+"）":n(outerOver(BANDS[i-1].max+(i===2?2:0)));
+    return n(item(k,i));};
   const on=new Set(info.map(s=>s.b));
   $("table").innerHTML=`<thead><tr><th>気温</th><th>細かい目安</th><th>ざっくり目安</th><th>指数（推定）</th>${PARTS.map(([k,l])=>`<th>${l}</th>`).join("")}</tr></thead><tbody>`+
-    BANDS.map((B,i)=>`<tr class="${on.has(i)?"on":""}"><td class="deg"><span class="sw" style="background:var(${TONES[i]})"></span>${B.label}</td><td>${B.fine}</td><td>${B.rough}</td><td>${B.idx}</td>${PARTS.map(([k])=>{const c=k==="outer"&&i===4?CARDIGAN:item(k,i);return `<td>${c?c.name:"なし"}</td>`;}).join("")}</tr>`).join("")+`</tbody>`;
+    BANDS.map((B,i)=>`<tr class="${on.has(i)?"on":""}"><td class="deg"><span class="sw" style="background:var(${TONES[i]})"></span>${B.label}</td><td>${B.fine}</td><td>${B.rough}</td><td>${B.idx}</td>${PARTS.map(([k])=>`<td>${tableCell(k,i)}</td>`).join("")}</tr>`).join("")+`</tbody>`;
 
   $("home-city").textContent=state.city;
   $("day-tabs").innerHTML=dayTabsHtml();
@@ -916,10 +956,12 @@ function fitHome(){
   if(wide>0)home.style.setProperty("--hour",Math.floor(wide/Math.max(1,Math.floor(wide/HOUR_MIN))*100)/100+"px");
   const css=getComputedStyle(root),see=root.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);
   const rows=home.querySelectorAll("tbody tr").length+2; // ＋2は、天気の見出しと枠のすき間の分
-  home.style.setProperty("--grow","0px");
-  const text=$("comment").textContent;$("comment").hidden=!text||state.noFc;
-  if(see<home.offsetHeight-rows*3)$("comment").hidden=true;
-  home.style.setProperty("--grow",Math.max(-3,Math.min(16,Math.floor((see-home.offsetHeight)/rows*2)/2))+"px");
+  const comment=$("comment"),grow=g=>home.style.setProperty("--grow",g+"px");
+  comment.hidden=!comment.textContent||state.noFc;
+  // 名前が2行の行などは計算どおりに縮まないので、入るまで少しずつ詰める。入ったら true
+  const fit=()=>{grow(0);let g=Math.max(-3,Math.min(16,Math.floor((see-home.offsetHeight)/rows*2)/2));grow(g);
+    while(g>-3&&home.offsetHeight>see)grow(g-=.5);return home.offsetHeight<=see;};
+  if(!fit()&&!comment.hidden){comment.hidden=true;fit();}
 }
 // 端末の上の帯も、背景と同じ色にする
 function paintBar(){const c=getComputedStyle(document.body).backgroundColor;document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute("content",c));}
