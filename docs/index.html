@@ -75,7 +75,7 @@ p{text-wrap:pretty}
 .seg button[aria-pressed="true"]{background:var(--color-ink);color:var(--color-surface);font-weight:700}
 
 /* ホームは1画面に収める。--grow（-3〜16px）は余った高さで、fitHome() が入れる */
-#home{--grow:0px;--hour:62px;--col:clamp(62px,17.2vw,96px);gap:calc(8px + var(--grow)*.25);padding-top:8px;padding-bottom:8px}
+#home{--grow:0px;--hour:62px;--col:clamp(62px,17.2vw,96px);gap:8px;padding-top:8px;padding-bottom:8px}
 
 /* ヘッダー */
 .top{background:var(--color-surface);border-radius:var(--radius-panel);box-shadow:var(--shadow-floating);padding:4px 4px 4px 14px;display:flex;align-items:center;gap:6px}
@@ -92,15 +92,16 @@ p{text-wrap:pretty}
 /* 今日の服 */
 .today{background:var(--color-today);border-radius:var(--radius-panel);padding:8px 14px;display:flex;flex-direction:column;gap:2px;line-height:1.35}
 .today .feel{font-size:14px} .today .feel b{font-weight:700}
-.today h1{font-size:20px;line-height:1.4;font-weight:700}
-.today h1 span{display:inline-block}
+/* 答えはいつも2行にする。行の数が変わると、下の「薄着に・厚着に」が動いて押しにくいため */
+.today h1{font-size:20px;line-height:1.4;min-height:2.8em;font-weight:700}
+.today h1 span{display:block}
 .today .say{font-size:14px}
 .today{padding-bottom:6px}
 .shift{margin-top:4px}
 .shift button{flex:1}
 .rain{display:flex;align-items:center;gap:6px}
 .rain svg{flex:none} .rain small{font-size:14px}
-@media (min-width:421px){.today h1{font-size:24px}}
+@media (min-width:421px){.today h1{font-size:24px}} @media (max-width:350px){.today h1{font-size:18px}}
 
 /* カード・「いつ着る？」の表 */
 .card{border:1px solid var(--color-edge);border-radius:var(--radius-card);background:var(--color-surface);padding:5px 14px 3px}
@@ -214,12 +215,12 @@ details>.group{padding-bottom:16px}
     <p class="feel" id="feel"></p>
     <h1 id="today-main"></h1>
     <p class="rain" id="rain"></p>
-    <p class="say" id="comment"></p>
     <div class="seg shift" id="shift-box" role="group" aria-label="服を1段変える">
       <button type="button" id="sh-thin" data-shift="1">薄着に</button>
       <button type="button" id="sh-keep" data-shift="0">そのまま</button>
       <button type="button" id="sh-thick" data-shift="-1">厚着に</button>
     </div>
+    <p class="say" id="comment"></p>
   </section>
 
   <section class="card" id="wear-card"><table class="wear" id="wear"></table><p class="note where" id="where-line"></p></section>
@@ -950,7 +951,7 @@ function fitHome(){
   const wide=$("wx-box").clientWidth-HOUR_NAME;
   if(wide>0)home.style.setProperty("--hour",Math.floor(wide/Math.max(1,Math.floor(wide/HOUR_MIN))*100)/100+"px");
   const css=getComputedStyle(root),see=root.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);
-  const rows=home.querySelectorAll("tbody tr").length+2; // ＋2は、天気の見出しと枠のすき間の分
+  const rows=home.querySelectorAll("tbody tr").length+1; // ＋1は、天気の見出しの分
   const comment=$("comment"),grow=g=>home.style.setProperty("--grow",g+"px");
   comment.hidden=!comment.textContent||state.noFc;
   // 名前が2行の行などは計算どおりに縮まないので、入るまで少しずつ詰める。入ったら true
