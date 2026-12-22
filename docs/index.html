@@ -666,19 +666,17 @@ function say(text,fail){
   document.querySelectorAll("[data-fc-msg]").forEach(p=>{p.textContent=fail&&p.closest("#home")?"":text;});
   $("fc-alert").hidden=!fail;$("fc-alert-msg").textContent=fail?text:"";
 }
-// srcText があれば自動取得の結果。opt.quiet＝設定を開いたままにする、opt.keepPlace＝地点を変えない、opt.label＝お知らせの頭の地点名
-function applyPaste(ev,srcText,opt){
-  opt=opt||{};
-  const box=$("paste"),raw=srcText!=null?srcText:box.value;if(!raw.trim())return;
+// 貼り付けた予報を読む（自動で取った予報は showForecast）
+function applyPaste(){
+  const box=$("paste"),raw=box.value;if(!raw.trim())return;
   const om=parseOpenMeteo(raw),v=om||parsePaste(raw);
   if(!v){say("朝・昼・夜の数字が見つかりませんでした。ショートカットの1時間ごとの文（12/4 7時=7°C/0.94/1.5 m/s）か、Open-Meteo の結果をそのまま貼り付けてください。");return;}
-  fcSeq++;fcFailed=false;state.fetchedAt=srcText!=null?Date.now():null; // 取っている途中の予報があっても、あとから上書きさせない
+  fcSeq++;fcFailed=false;state.fetchedAt=null; // 取っている途中の予報があっても、あとから上書きさせない
   // お知らせは短く：どこの・いつの分を入れたかだけ。くわしい値は「いつ着る？」の表に出る
   const head=[];let placeLine="";
   if(om){
     head.push("Open-Meteo");
-    if(opt.keepPlace)head.push(opt.label||state.city);
-    else if(om.lat!=null&&om.lon!=null){const near=nearestPlace(om.lat,om.lon);
+    if(om.lat!=null&&om.lon!=null){const near=nearestPlace(om.lat,om.lon);
       if(near&&near.km<=25){state.pref=near.pref;state.city=near.city;$("pref").value=near.pref;buildCities();head.push(near.city);}
       else placeLine="一覧の地点から離れているので、場所はそのままにしています。";}
   }
@@ -691,10 +689,9 @@ function applyPaste(ev,srcText,opt){
     state.days=null;state.dayIdx=0;setSlots(v);buildTemps();render();
     line="入れました："+slotText(v);
   }
-  // 自動で取ったときは「どこの・何時に取った予報か」だけを1行で出す
-  say(srcText!=null?`${opt.note||""}${opt.label||state.city}の予報（${hm(state.fetchedAt)}に取得）`:(head.length?head.join("・")+"：":"")+line+placeLine);
+  say((head.length?head.join("・")+"：":"")+line+placeLine);
   box.value=""; // 貼った生のデータは残さない
-  if(!opt.quiet){box.blur();closeSettings();}
+  box.blur();closeSettings();
 }
 // 日の切りかえボタン
 document.addEventListener("click",e=>{const b=e.target.closest("button[data-day]");if(!b)return;
@@ -865,43 +862,81 @@ function readFromUrl(){
 readFromUrl();
 window.addEventListener("hashchange",readFromUrl);
 /* ===== 予報を自動で取る（Webサイト版。Open-Meteo は無料・登録なし） =====
-   開いたとき：前に「現在地」を選んでいれば現在地、そうでなければ選んでいる地点の今日・明日の予報を取る。
-   場所を選びなおしたときも取りなおす。ショートカットからURLで受け取ったときは取りにいかない */
-async function fetchForecast(lat,lon,how,note){
-  const seq=++fcSeq;say("予報を取っています…");
-  try{
+   まず端末に保存した予報を使い、使えないときだけ API を呼ぶ（回数を減らすため）。
+   使える＝その地点のもので、取ってから6時間以内で、今日と明日の分がある。
+   「予報を取り直す」を押したときは、保存があっても取りにいく。ショートカットからURLで受け取ったときは取りにいかない */
+const CACHE_KEY="fukuerabi-forecast",CACHE_MS=6*60*60*1000,CACHE_MAX=10;
+// 保存の形：[{lat,lon,at:取った時刻,days}]。新しい順に CACHE_MAX 地点まで。今日の分がないものは捨てる
+function readCache(){
+  try{const a=JSON.parse(localStorage.getItem(CACHE_KEY)||"[]"),today=jstMD(0);
+    return Array.isArray(a)?a.filter(c=>c&&c.at<=Date.now()&&Date.now()-c.at<48*60*60*1000&&Array.isArray(c.days)&&c.days.some(d=>d.d===today)):[];
+  }catch(e){return[];}
+}
+const kmOf=(a,lat,lon)=>Math.hypot((a.lat-lat)*111,(a.lon-lon)*111*Math.cos(lat*Math.PI/180));
+// その場所の保存。現在地は少し動くので、5km以内なら同じ予報を使う
+const findCache=(lat,lon,how)=>readCache().filter(c=>kmOf(c,lat,lon)<=(how==="here"?5:0.1)).sort((a,b)=>b.at-a.at)[0]||null;
+const isFresh=c=>!!c&&Date.now()-c.at<CACHE_MS&&c.days.some(d=>d.d===jstMD(1));
+function writeCache(c){
+  const list=[c,...readCache().filter(x=>kmOf(x,c.lat,c.lon)>0.1)].slice(0,CACHE_MAX);
+  try{localStorage.setItem(CACHE_KEY,JSON.stringify(list));}catch(e){} // 保存できない端末では、毎回取るだけ
+}
+// API を呼ぶのはここだけ。同じ場所を取っている途中なら、その返事を一緒に使う
+const pending=new Map();
+function requestForecast(lat,lon){
+  const key=lat+","+lon;
+  if(!pending.has(key))pending.set(key,(async()=>{
     const r=await fetch(omUrl(lat,lon));if(!r.ok)throw new Error("HTTP "+r.status);
-    const txt=await r.text();
+    const om=parseOpenMeteo(await r.text());if(!om)throw new Error("予報の形が違います");
+    const c={lat,lon,at:Date.now(),days:om.days};writeCache(c);return c;
+  })().finally(()=>pending.delete(key)));
+  return pending.get(key);
+}
+function showForecast(c,how,note){
+  fcFailed=false;
+  // もう出している予報なら、選んでいる日や「薄着に・厚着に」をそのままにする
+  if(state.noFc||state.fetchedAt!==c.at){state.days=c.days;state.fetchedAt=c.at;applyDay(Math.max(0,firstDay(c.days)));}else render();
+  say(`${note||""}${how==="here"?"現在地（"+state.city+"の近く）":state.city}の予報（${hm(c.at)}に取得）`);
+}
+async function fetchForecast(lat,lon,how,opt){
+  opt=opt||{};
+  const seq=++fcSeq,saved=findCache(lat,lon,how);
+  const setPlace=()=>{if(how!=="here")return;const near=nearestPlace(lat,lon);
+    if(near&&near.km<=25){state.pref=near.pref;state.city=near.city;$("pref").value=near.pref;buildCities();}};
+  if(!opt.force&&isFresh(saved)){setPlace();showForecast(saved,how,opt.note);return;}
+  say("予報を取っています…");
+  try{
+    const c=await requestForecast(lat,lon);
     if(seq!==fcSeq)return; // 待っている間に、別の地点を選んだ・予報を貼った
-    if(!parseOpenMeteo(txt))throw new Error("予報の形が違います");
-    if(how==="here"){const near=nearestPlace(lat,lon);
-      if(near&&near.km<=25){state.pref=near.pref;state.city=near.city;$("pref").value=near.pref;buildCities();}}
-    applyPaste(null,txt,{quiet:true,keepPlace:true,label:how==="here"?"現在地（"+state.city+"の近く）":state.city,note});
+    setPlace();showForecast(c,how,opt.note);
   }catch(e){if(seq!==fcSeq)return;
+    // 取れないときは、時間のたった保存でも、今日の分があれば使う
+    if(state.noFc&&saved){setPlace();showForecast(saved,how);}
     fcFailed=true;render();
     say("予報を取れませんでした（"+e.message+"）。"+(state.noFc?"通信を確かめて、取り直してください。":state.fetchedAt?hm(state.fetchedAt)+"に取った予報で服を出しています。":"前に入れた気温で服を出しています。"),true);}
 }
-function fetchSelected(note){
+// opt.force＝保存があっても取りにいく、opt.note＝お知らせの頭につける文
+function fetchSelected(opt){
   const row=(PLACES[state.pref]||[]).find(([n])=>n===state.city);
-  if(row&&row[2])fetchForecast(row[2][0],row[2][1],"place",note);
+  if(row&&row[2])fetchForecast(row[2][0],row[2][1],"place",opt);
 }
-function fetchHere(){
+function fetchHere(opt){
   const seq=++fcSeq;
   if(!navigator.geolocation){say("この端末では現在地を使えません。設定で地点を選んでください。");return;}
   say("現在地を調べています…");
   navigator.geolocation.getCurrentPosition(
-    p=>{if(seq!==fcSeq)return;state.useHere=true;save();fetchForecast(+p.coords.latitude.toFixed(4),+p.coords.longitude.toFixed(4),"here");},
-    ()=>{if(seq!==fcSeq)return;state.useHere=false;save();fetchSelected("現在地を使えませんでした。位置情報を許可するか、設定で地点を選んでください。");},
+    p=>{if(seq!==fcSeq)return;state.useHere=true;save();fetchForecast(+p.coords.latitude.toFixed(2),+p.coords.longitude.toFixed(2),"here",opt);},
+    ()=>{if(seq!==fcSeq)return;state.useHere=false;save();fetchSelected(Object.assign({},opt,{note:"現在地を使えませんでした。位置情報を許可するか、設定で地点を選んでください。"}));},
     {timeout:10000,maximumAge:30*60*1000});
 }
-$("here-btn").addEventListener("click",fetchHere);
-document.querySelectorAll("[data-refetch]").forEach(b=>b.addEventListener("click",()=>state.useHere?fetchHere():fetchSelected()));
-// 開いたまま日付をまたいだとき・しばらくして戻ってきたときも新しくする
+const autoFetch=opt=>state.useHere?fetchHere(opt):fetchSelected(opt);
+$("here-btn").addEventListener("click",()=>fetchHere());
+document.querySelectorAll("[data-refetch]").forEach(b=>b.addEventListener("click",()=>autoFetch({force:true})));
+// 開いたまま日付をまたいだとき・1時間以上たって戻ってきたときに見直す（保存が使えれば API は呼ばない）
 let lastFetch=Date.now(),lastMD=jstMD(0);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)return;
   const newDay=jstMD(0)!==lastMD;if(newDay){lastMD=jstMD(0);syncDay();}
-  if(newDay||Date.now()-lastFetch>60*60*1000){lastFetch=Date.now();state.useHere?fetchHere():fetchSelected();}});
-if(!gotFromUrl)(state.useHere?fetchHere:fetchSelected)();
+  if(newDay||Date.now()-lastFetch>60*60*1000){lastFetch=Date.now();autoFetch();}});
+if(!gotFromUrl)autoFetch();
 </script>
 
 </body></html>
