@@ -367,7 +367,7 @@ details>.group{padding-bottom:16px}
   ],
   "apparent": {
    "formula": "steadman",
-   "slots": "朝＝7時ごろの気温、昼＝10〜15時でいちばん高い気温、夜＝18〜24時でいちばん低い気温（tenki.jpの10/27〜29の予報9件で全部一致）",
+   "slots": "朝＝6〜9時でいちばん低い気温、昼＝10〜15時でいちばん高い気温、夜＝18〜24時でいちばん低い気温（昼と夜は、tenki.jpの10/27〜29の予報と一致。朝は、出かける時間帯の寒さに備えるための独自の決まり）",
    "how": "体感温度＝気温＋0.33×水蒸気圧（hPa）−0.70×風速（m/s）−4.0。水蒸気圧＝湿度÷100×6.105×exp(17.27×気温÷(237.7＋気温))",
    "default_humidity": 60,
    "default_wind": 2},
@@ -519,9 +519,9 @@ const PLACES={
   "沖縄県":[["那覇市","10/50/9110/47201",[26.2124,127.6791]],["石垣市","10/50/9410/47207",[24.3444,124.1852]],["名護市","10/50/9120/47209",[26.5917,127.9775]],["宮古島市","10/50/9300/47214",[24.79,125.2948]],["南大東村","10/50/9200/47357",[25.8288,131.2321]],["久米島町","10/50/9130/47361",[26.3407,126.8049]],["沖縄市","10/50/9110/47211",[26.3342,127.8056]],["うるま市","10/50/9110/47213",[26.3788,127.8582]],["浦添市","10/50/9110/47208",[26.2457,127.7218]],["国頭村","10/50/9120/47301",[26.7457,128.1783]],["与那国町","10/50/9420/47382",[24.468,123.0046]],["糸満市","10/50/9110/47210",[26.1235,127.6658]]]
 };
 const SLOTS=[["morning","朝"],["noon","昼"],["night","夜"]];
-// tenki.jpに合わせた時間のとり方（10/27〜29の予報で確認）：朝＝7時ごろ、昼＝10〜15時でいちばん高い気温、夜＝18〜24時でいちばん低い気温
-const SLOT_TIME={morning:"7時ごろ",noon:"10〜15時",night:"18〜24時"};
-const SLOT_HINT={morning:"7時ごろ",noon:"10〜15時の最高",night:"18〜24時の最低"};
+// 時間のとり方：朝＝6〜9時でいちばん低い気温（出かける時間帯の寒さに備える独自の決まり）。昼と夜は tenki.jp に合わせている（10/27〜29の予報で確認）：昼＝10〜15時でいちばん高い気温、夜＝18〜24時でいちばん低い気温
+const SLOT_TIME={morning:"6〜9時",noon:"10〜15時",night:"18〜24時"};
+const SLOT_HINT={morning:"6〜9時の最低",noon:"10〜15時の最高",night:"18〜24時の最低"};
 const TONES=["--t1","--t2","--t3","--t4","--t5","--t6","--t7","--t8"];
 const LIMITS=[-15,40];
 (function(){const opt=(l,v)=>`<option value="${v}">${l}${v?`（${Math.abs(v)}℃${v<0?"寒く":"暑く"}見る）`:""}</option>`;
@@ -531,7 +531,7 @@ const IDX=RULES.index.map(x=>[x.index,x.temp,x.label]);
 const $=id=>document.getElementById(id);
 
 const state={mode:"temp",idx:{morning:50,noon:70,night:50},t:{morning:14,noon:25,night:18},pref:"兵庫県",city:"神戸市",
-  styles:{outer:"plain",middle:"plain",tops:"plain",inner:"plain",bottoms:"plain"},adj:0,h:{morning:60,noon:60,night:60},v:{morning:2,noon:2,night:2},where:{morning:"out",noon:"out",night:"out"},shift:0,edited:false,
+  styles:{outer:"plain",middle:"plain",tops:"plain",inner:"plain",bottoms:"plain"},adj:0,h:{morning:60,noon:60,night:60},v:{morning:2,noon:2,night:2},where:{morning:"out",noon:"out",night:"out"},shift:0,edited:false,slotRule:2,
   noFc:true,       // 今の地点・今日の予報がまだない（服を出さない）
   fetchedAt:null}; // 自動で取った時刻。貼った予報のときは null
 // 予報の取得の番号。新しく取り始める・貼り付けるたびに増やし、番号が古い返事は使わない
@@ -542,6 +542,8 @@ let fcFailed=false;
 function load(){try{const s=JSON.parse(localStorage.getItem("fukuerabi")||"null");if(!s)return;
   Object.assign(state,s,{t:Object.assign({},state.t,s.t||{}),idx:Object.assign({},state.idx,s.idx||{}),styles:Object.assign({},state.styles,s.styles||{}),where:Object.assign({},state.where,s.where||{}),h:Object.assign({},state.h,s.h||{}),v:Object.assign({},state.v,s.v||{})});
   delete state.wind;delete state.hum;
+  if(s.days&&s.slotRule!==2){state.days=null;state.noFc=true;} // 朝を7時の気温で決めていた前の版の予報は使わない
+  state.slotRule=2;
   delete state.brand;delete state.brands; // 前の版の店選びは使わない（服の特徴は初めの値に戻る）
   if(s.styles&&!s.styles.middle)state.styles.middle=state.styles.tops; // 中間着がない前の版の保存は、トップスと同じ特徴にする
   state.shift=0;if(s.noFc===undefined)state.noFc=!state.edited;PARTS.forEach(([k])=>{if(!Object.hasOwn(STYLES,state.styles[k]))state.styles[k]="plain";});}catch(e){}}
@@ -596,7 +598,7 @@ function buildCities(){
 function buildTemps(){
   const isIdx=state.mode==="index";
   document.querySelectorAll("button[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===state.mode)));
-  $("mode-note").textContent=isIdx?"服装指数（0〜100）を入れると、目安の気温に置きかえて判定します。指数50は12〜20℃と幅が広いので、細かく出すなら気温で入れてください。":"朝は7時ごろ、昼は10〜15時の最高、夜は18〜24時の最低の気温です（tenki.jpと同じ）。";
+  $("mode-note").textContent=isIdx?"服装指数（0〜100）を入れると、目安の気温に置きかえて判定します。指数50は12〜20℃と幅が広いので、細かく出すなら気温で入れてください。":"朝は6〜9時の最低、昼は10〜15時の最高、夜は18〜24時の最低の気温です。";
   const min=isIdx?0:LIMITS[0],max=isIdx?100:LIMITS[1],step=isIdx?10:1,unit=isIdx?"":"℃";
   $("temps").innerHTML=SLOTS.map(([k,l])=>{const v=isIdx?state.idx[k]:state.t[k];
     return `<div class="temp"><label class="label" for="n-${k}">${l}${isIdx?"の指数":""}<span class="slot-hint">${SLOT_HINT[k]}</span></label>
@@ -632,7 +634,7 @@ function buildParts(){
    ・ショートカットの文：12/4 7時=7°C/0.94/1.5 m/s/30%（1時間ごとに1行。最後の降水確率はなくてもよい）
    ・Open-Meteo の結果（JSON）をそのまま：ショートカットの「URLの内容を取得」の結果をコピーしたもの
    ・古い形：ふくえらび 朝=14/70/2 昼=25/55/3 夜=18/75/1
-   1時間ごとの値は日ごとに分け、tenki.jp の時間帯（朝7時・昼10〜15時の最高・夜18〜23時の最低）にまとめる */
+   1時間ごとの値は日ごとに分け、時間帯（朝6〜9時の最低・昼10〜15時の最高・夜18〜23時の最低）にまとめる */
 const escH=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const jstMD=off=>new Date(Date.now()+off*864e5).toLocaleDateString("ja-JP",{timeZone:"Asia/Tokyo",month:"numeric",day:"numeric"});
 const dayName=d=>d===jstMD(0)?"今日":d===jstMD(1)?"明日":d===jstMD(-1)?"昨日":d;
@@ -646,11 +648,11 @@ function slotsOfDay(rows,d){
   const one=r=>r?{t:Math.round(r.t),h:r.h==null?null:Math.round(r.h>0&&r.h<=1?r.h*100:r.h),v:r.v==null?null:Math.round(r.v*10)/10,hr:r.hr,dir:r.dir??null}:null;
   const best=(list,f)=>list.length?list.reduce((a,b)=>f(b.t,a.t)?b:a):null;
   const inR=(a,b)=>day1.filter(r=>r.hr>=a&&r.hr<=b);
-  const morning=one(day1.find(r=>r.hr===7)||day1[0]);
+  const morning=one(best(inR(6,9),(x,y)=>x<y)||day1[0]);
   const noon=one(best(inR(10,15),(x,y)=>x>y)||best(day1,(x,y)=>x>y));
   const night=one(best(inR(18,23),(x,y)=>x<y)||best(inR(16,23),(x,y)=>x<y)||best(day1,(x,y)=>x<y));
   if(!morning||!noon||!night)return null;
-  const nh=inR(18,23).length,partial=!day1.some(r=>r.hr===7)||!inR(10,15).length||!nh;
+  const nh=inR(18,23).length,partial=!inR(6,9).length||!inR(10,15).length||!nh;
   // 傘：出かけている7〜23時でいちばん高い降水確率
   const wet=inR(7,23).filter(r=>r.p!=null),rainTop=wet.length?wet.reduce((a,b)=>b.p>a.p?b:a):null;
   // from＝折りたたみ傘がいる確率に、最初になる時刻
@@ -669,7 +671,7 @@ function slotsOfDay(rows,d){
   const hours=day1.some(r=>r.c!=null)?day1.map(r=>[r.hr,Math.round(r.t),r.h,r.v==null?null:Math.round(r.v*10)/10,r.p,r.mm,r.c,r.dir]):null;
   const ts=day1.map(r=>r.t);
   return{d,morning,noon,night,rain,partial,hours,lo:Math.round(Math.min(...ts)),hi:Math.round(Math.max(...ts)),
-    note:`${d}：朝${morning.hr}時・昼${noon.hr}時（10〜15時で最高）・夜${night.hr}時（18〜23時で最低${nh&&nh<6?"、"+nh+"時間分のみ":""}）${partial?"・この日は一部の時間だけ":""}`};
+    note:`${d}：朝${morning.hr}時（6〜9時で最低）・昼${noon.hr}時（10〜15時で最高）・夜${night.hr}時（18〜23時で最低${nh&&nh<6?"、"+nh+"時間分のみ":""}）${partial?"・この日は一部の時間だけ":""}`};
 }
 // 7時が入っている日を順に。7時がひとつもないときは最初の日だけ
 function daysFromRows(rows){
@@ -1038,7 +1040,9 @@ window.addEventListener("hashchange",readFromUrl);
    まず端末に保存した予報を使い、使えないときだけ API を呼ぶ（回数を減らすため）。
    使える＝その地点のもので、取ってから6時間以内で、今日と明日の分がある。
    「予報を取り直す」を押したときは、保存があっても取りにいく。ショートカットからURLで受け取ったときは取りにいかない */
-const CACHE_KEY="fukuerabi-forecast",CACHE_MS=6*60*60*1000,CACHE_MAX=10;
+const CACHE_KEY="fukuerabi-forecast-2",CACHE_MS=6*60*60*1000,CACHE_MAX=10;
+// 朝の気温の決め方を変えたので、7時の気温で作った前の保存は使わない
+try{localStorage.removeItem("fukuerabi-forecast");}catch(e){}
 // 保存の形：[{lat,lon,at:取った時刻,days}]。新しい順に CACHE_MAX 地点まで。今日の分がないものは捨てる
 function readCache(){
   try{const a=JSON.parse(localStorage.getItem(CACHE_KEY)||"[]"),today=jstMD(0);
