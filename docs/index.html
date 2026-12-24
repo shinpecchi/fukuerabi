@@ -231,12 +231,12 @@ details>.group{padding-bottom:16px}
     </div>
     <div class="outfit" id="outfit">
       <div class="parts" id="slots"></div>
+      <div class="seg shift" id="shift-box" role="group" aria-label="服を1段変える">
+        <button type="button" id="sh-thin" data-shift="1">薄着に</button>
+        <button type="button" id="sh-keep" data-shift="0">そのまま</button>
+        <button type="button" id="sh-thick" data-shift="-1">厚着に</button>
+      </div>
       <div class="lists" id="wearing"></div>
-    </div>
-    <div class="seg shift" id="shift-box" role="group" aria-label="服を1段変える">
-      <button type="button" id="sh-thin" data-shift="1">薄着に</button>
-      <button type="button" id="sh-keep" data-shift="0">そのまま</button>
-      <button type="button" id="sh-thick" data-shift="-1">厚着に</button>
     </div>
   </section>
 
@@ -970,7 +970,7 @@ function render(){
     :gap>=10&&layer&&!three?"寒暖差が大きい日。前開きの羽織りが便利です。":"";
   render.ctx={info,wb,cb,mid,acts,three,coldT,openMid,midActs:three?midActs:null,middle:middle&&middle.name,tops:tops.name,layer:layer&&layer.name,coolerOnly,coolLayer,umbrella,avg,day:day[1]};
 
-  // 朝・昼・夜の絵と、上着を着るか
+  // 朝・昼・夜の絵と、上着を着るか。下の「薄着に・厚着に」が動かないように、上着がいらない日も行は消さない
   const ACT={on:"上着を着る",out:"外だけ着る",off:"上着はぬぐ"};
   $("slots").innerHTML=info.map((s,i)=>{
     const m=three?midActs[i]:"off",w={bottoms,tops,middle:middle&&m!=="off"?middle:null,layer:layer&&acts[i]==="on"?layer:null},room=s.w==="out"?"屋外":"室内";
@@ -978,7 +978,7 @@ function render(){
     return `<div class="part"><div class="when"><h2>${s.label} ${state.mode==="index"?"約":""}${minus(s.t)}℃</h2><span>${SLOT_TIME[s.k]}</span><span>体感${minus(s.o)}℃</span></div>`
       +personSvg(w,m==="open",`${s.label}、${room}の服：${names}`)
       +`<button type="button" data-place="${s.k}" aria-label="${s.label}にいる場所：${s.w==="out"?"屋外":whereName(s.k)}。押すと変わります">${room}${SWAP}</button>`
-      +(layer&&!coolerOnly?`<div class="act ${acts[i]}">${ACT[acts[i]]}</div>`:"")+"</div>";}).join("");
+      +`<div class="act ${acts[i]}">${!layer?"上着なし":coolerOnly?"上着を持つ":ACT[acts[i]]}</div></div>`;}).join("");
   // 服の一覧。時間で変わる服（上着・中間着）と、ずっと着る服に分ける
   const cloth=c=>`<span class="cloth">${clothSvg(c.pic)}<span class="kp">${nameHtml(c.name)}</span></span>`;
   const midAll=three&&midActs.every(a=>a==="on"),midSame=three&&midActs.every(a=>a===midActs[0]);
@@ -988,9 +988,10 @@ function render(){
     +(three&&!midAll?`<div class="wearing"><div class="one"><h3>中間着</h3>${cloth(middle)}</div><p>${midText}</p></div>`:"")
     +`<div class="wearing"><h3>ずっと着る服</h3><ul>${[midAll?middle:null,tops,inner,bottoms].filter(Boolean).map(c=>`<li>${cloth(c)}</li>`).join("")}</ul>`
     +(heat?`<p>暑くなったら、<b>${heat}</b>。</p>`:"")+(say?`<p>${say}</p>`:"")+"</div>";
+  // 札は天気だけで決める（場所や「薄着に・厚着に」で増えたり減ったりすると、下のボタンが動くため）
   const tag=(svg,t)=>`<span class="tag">${svg}${t}</span>`,since=hr=>hr==null?" "+rp+"%":hr<=7?" 朝から":" "+hr+"時から";
   $("tags").innerHTML=(state.rain&&state.rain.alerts||[]).map(a=>tag(skySvg(a.k,24),SKY[a.k][0]+since(a.from))).join("")
-    +(umbrella?tag(skySvg(umbrella==="傘"?"rain":"drizzle",24),umbrella+since(state.rain.from)):"")+(windy?tag(WIND,"風が強い"):"");
+    +(umbrella?tag(skySvg(umbrella==="傘"?"rain":"drizzle",24),umbrella+since(state.rain.from)):"")+(info.some(s=>vOf(s.k)>=5)?tag(WIND,"風が強い"):"");
   renderWx(info);
 
   // 基準表（一日中その気温だったときの服）
@@ -1085,7 +1086,7 @@ buildEnv();
 document.querySelectorAll("button[data-mode]").forEach(b=>b.addEventListener("click",()=>{state.mode=b.dataset.mode;buildTemps();render();}));
 document.querySelectorAll("button[data-shift]").forEach(b=>b.addEventListener("click",()=>{
   const y=b.getBoundingClientRect().top;state.shift=Number(b.dataset.shift);render();
-  scrollBy(0,b.getBoundingClientRect().top-y); // 服の一覧の長さが変わっても、押したボタンを同じ位置に保つ
+  scrollBy(0,b.getBoundingClientRect().top-y); // 念のため、押したボタンを同じ位置に保つ
 }));
 $("paste").addEventListener("input",applyPaste);
 // 予報URLのコピー（押したときだけ。できない端末では、URLを長押しで選んでもらう）
