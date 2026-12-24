@@ -1147,9 +1147,12 @@ readFromUrl();
 window.addEventListener("hashchange",readFromUrl);
 /* ===== 予報を自動で取る（Webサイト版。Open-Meteo は無料・登録なし） =====
    まず端末に保存した予報を使い、使えないときだけ API を呼ぶ（回数を減らすため）。
-   使える＝その地点のもので、取ってから6時間以内で、今日と明日の分がある。
+   使える＝その地点のもので、取った時刻が今と同じ日の同じ「◯時台」で、今日と明日の分がある。
+   例：9:05に取った予報は、9:59まで使い、10:00からは取り直す。
    「予報を取り直す」を押したときは、保存があっても取りにいく。ショートカットからURLで受け取ったときは取りにいかない */
-const CACHE_KEY="fukuerabi-forecast-3",CACHE_MS=6*60*60*1000,CACHE_MAX=10;
+const CACHE_KEY="fukuerabi-forecast-3",CACHE_MAX=10;
+// その時刻が、何番目の「◯時台」か。日付が違えば番号も違う（日本時間は世界標準時とちょうど9時間差なので、時の区切りは同じ）
+const hourNo=ms=>Math.floor(ms/36e5);
 // 朝の気温の決め方や天気の分け方を変えたので、前の版の保存は使わない
 try{["fukuerabi-forecast","fukuerabi-forecast-2"].forEach(k=>localStorage.removeItem(k));}catch(e){}
 // 保存の形：[{lat,lon,at:取った時刻,days}]。新しい順に CACHE_MAX 地点まで。今日の分がないものは捨てる
@@ -1161,7 +1164,7 @@ function readCache(){
 const kmOf=(a,lat,lon)=>Math.hypot((a.lat-lat)*111,(a.lon-lon)*111*Math.cos(lat*Math.PI/180));
 // その場所の保存。現在地は少し動くので、5km以内なら同じ予報を使う
 const findCache=(lat,lon,how)=>readCache().filter(c=>kmOf(c,lat,lon)<=(how==="here"?5:0.1)).sort((a,b)=>b.at-a.at)[0]||null;
-const isFresh=c=>!!c&&Date.now()-c.at<CACHE_MS&&c.days.some(d=>d.d===jstMD(1))&&c.days.every(d=>d.hours); // hours がないのは、天気を取る前の版の保存
+const isFresh=c=>!!c&&hourNo(c.at)===hourNo(Date.now())&&c.days.some(d=>d.d===jstMD(1))&&c.days.every(d=>d.hours); // hours がないのは、天気を取る前の版の保存
 function writeCache(c){
   const list=[c,...readCache().filter(x=>kmOf(x,c.lat,c.lon)>0.1)].slice(0,CACHE_MAX);
   try{localStorage.setItem(CACHE_KEY,JSON.stringify(list));}catch(e){} // 保存できない端末では、毎回取るだけ
@@ -1180,7 +1183,12 @@ function requestForecast(lat,lon){
 function showForecast(c,how,note){
   fcFailed=false;
   // もう出している予報なら、選んでいる日や「薄着に・厚着に」をそのままにする
-  if(state.noFc||state.fetchedAt!==c.at){state.days=c.days;state.fetchedAt=c.at;applyDay(Math.max(0,firstDay(c.days)));}else render();
+  if(state.noFc||state.fetchedAt!==c.at){
+    // 同じ地点を取り直しただけなら、選んでいる日と「薄着に・厚着に」を残す（地点を変えたときは noFc になっている）
+    const day=state.noFc?null:curDay(),i=day?c.days.findIndex(d=>d.d===day.d):-1,shift=state.shift;
+    state.days=c.days;state.fetchedAt=c.at;applyDay(i>=0?i:Math.max(0,firstDay(c.days)));
+    if(i>=0&&shift){state.shift=shift;render();}
+  }else render();
   say(`${note||""}${how==="here"?"現在地（"+state.city+"の近く）":state.city}の予報（${hm(c.at)}に取得）`,false,!note);
 }
 async function fetchForecast(lat,lon,how,opt){
@@ -1217,11 +1225,13 @@ function fetchHere(opt){
 const autoFetch=opt=>state.useHere?fetchHere(opt):fetchSelected(opt);
 $("here-btn").addEventListener("click",()=>fetchHere());
 document.querySelectorAll("[data-refetch]").forEach(b=>b.addEventListener("click",()=>autoFetch({force:true})));
-// 開いたまま日付をまたいだとき・1時間以上たって戻ってきたときに見直す（保存が使えれば API は呼ばない）
+// 気温を手で直しているか。直しているときは、自動では取り直さない（入れた気温が消えるため）
+const handEdited=()=>{const v=curDay();return state.mode==="index"||!!v&&SLOTS.some(([k])=>state.t[k]!==v[k].t);};
+// 開いたまま日付をまたいだとき・「◯時台」が変わってから戻ってきたときに見直す（保存が使えれば API は呼ばない）
 let lastFetch=Date.now(),lastMD=jstMD(0);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)return;
   const newDay=jstMD(0)!==lastMD;if(newDay){lastMD=jstMD(0);syncDay();}
-  if(newDay||Date.now()-lastFetch>60*60*1000){lastFetch=Date.now();autoFetch();}});
+  if(newDay||hourNo(Date.now())!==hourNo(lastFetch)&&!handEdited()){lastFetch=Date.now();autoFetch();}});
 if(!gotFromUrl)autoFetch();
 </script>
 
