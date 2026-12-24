@@ -1170,13 +1170,24 @@ function writeCache(c){
   const list=[c,...readCache().filter(x=>kmOf(x,c.lat,c.lon)>0.1)].slice(0,CACHE_MAX);
   try{localStorage.setItem(CACHE_KEY,JSON.stringify(list));}catch(e){} // 保存できない端末では、毎回取るだけ
 }
+// 予報を取れなかった理由と、次にすること。[起きたこと, 次にすること]
+// daily・busy は回数の上限（HTTP 429）。同じ回線を使う人の合計で数えられるので、自分が少ししか使っていなくても起きる
+const FC_ERRORS={
+  offline:["通信できませんでした。","通信を確かめて、取り直してください。"],
+  daily:["この回線では、今日取れる予報の回数が上限になりました。","別の回線に変えて取り直すか、気温を手で入れてください。"],
+  busy:["予報サービスが混み合っています。","少し時間をおいて取り直すか、気温を手で入れてください。"],
+  down:["予報サービスが止まっているようです。","時間をおいて取り直すか、気温を手で入れてください。"],
+  broken:["予報をうまく読めませんでした。","時間をおいて取り直すか、気温を手で入れてください。"]};
+const fcError=why=>Object.assign(new Error(why),{why});
 // API を呼ぶのはここだけ。同じ場所を取っている途中なら、その返事を一緒に使う
 const pending=new Map();
 function requestForecast(lat,lon){
   const key=lat+","+lon;
   if(!pending.has(key))pending.set(key,(async()=>{
-    const r=await fetch(omUrl(lat,lon));if(!r.ok)throw new Error("HTTP "+r.status);
-    const om=parseOpenMeteo(await r.text());if(!om)throw new Error("予報の形が違います");
+    let r;try{r=await fetch(omUrl(lat,lon));}catch(e){throw fcError("offline");}
+    if(r.status===429){let why="";try{why=(await r.json()).reason||"";}catch(e){}throw fcError(/daily|monthly/i.test(why)?"daily":"busy");}
+    if(!r.ok)throw fcError("down");
+    const om=parseOpenMeteo(await r.text());if(!om)throw fcError("broken");
     const c={lat,lon,at:Date.now(),days:om.days};writeCache(c);return c;
   })().finally(()=>pending.delete(key)));
   return pending.get(key);
@@ -1207,7 +1218,8 @@ async function fetchForecast(lat,lon,how,opt){
     // 取れないときは、時間のたった保存でも、今日の分があれば使う
     if(state.noFc&&saved){setPlace();showForecast(saved,how);}
     fcFailed=true;render();
-    say("予報を取れませんでした（"+e.message+"）。"+(state.noFc?"通信を確かめて、取り直してください。":state.fetchedAt?hm(state.fetchedAt)+"に取った予報で服を出しています。":"前に入れた気温で服を出しています。"),true);}
+    const [what,next]=FC_ERRORS[e.why]||FC_ERRORS.broken;
+    say(what+(state.noFc?next:state.fetchedAt?hm(state.fetchedAt)+"に取った予報で服を出しています。":"前に入れた気温で服を出しています。"),true);}
 }
 // opt.force＝保存があっても取りにいく、opt.note＝お知らせの頭につける文
 function fetchSelected(opt){
