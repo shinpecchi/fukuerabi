@@ -412,10 +412,11 @@ const BANDS=RULES.bands.map(b=>({max:b.below,label:b.label,fine:b.fine,rough:b.r
    気温帯は RULES.bands の番号（0＝3℃未満 … 7＝30℃以上）。
    名前は広く使われている一般的な呼び方にする。店名・ブランド名・商品名は入れない（NOTICE.md の6章）。
    手持ちの服のデータに差しかえるときは、CLOTHES を同じ形で作ればよい（使うのは findCloth だけ） */
+// 「今どきの形」（trend）の名前は、季節ごとに見直す。手順と記録は SEASONS.md（前回：2026-12-24、冬）
 const STYLES={func:"機能で選ぶ",trend:"今どきの形",plain:"無地・素材",daily:"毎日着"};
 const CLOTHES=[
   ["outer","func",0,0,"中わたジャケット","冬","puffer"],["outer","func",1,1,"防風の中わたコート","冬","coat"],["outer","func",2,2,"防水コート","秋冬春","coat"],["outer","func",3,3,"軽い中わたベスト","秋春","vest"],["outer","func",7,7,"冷感カーディガン","夏","cardigan"],
-  ["outer","trend",0,0,"大きめのダウン","冬","puffer"],["outer","trend",1,1,"ゆったりコート","冬","coat"],["outer","trend",2,2,"トレンチコート","秋冬春","coat"],["outer","trend",3,3,"短め丈のブルゾン","秋春","jacket"],["outer","trend",7,7,"薄手の羽織りシャツ","夏","cardigan"],
+  ["outer","trend",0,0,"短め丈のダウン","冬","puffer"],["outer","trend",1,1,"ゆったりコート","冬","coat"],["outer","trend",2,2,"厚手の短め丈ブルゾン","秋冬春","jacket"],["outer","trend",3,3,"短め丈のブルゾン","秋春","jacket"],["outer","trend",7,7,"薄手の羽織りシャツ","夏","cardigan"],
   ["outer","plain",0,0,"撥水ダウン","冬","puffer"],["outer","plain",1,1,"ウールのコート","冬","coat"],["outer","plain",2,2,"撥水の薄手コート","秋冬春","coat"],["outer","plain",3,3,"薄手のダウンベスト","秋春","vest"],["outer","plain",7,7,"綿の薄手カーディガン","夏","cardigan"],
   ["outer","daily",0,0,"中わたコート","冬","puffer"],["outer","daily",1,1,"フード付きコート","冬","coat"],["outer","daily",2,2,"裏地付きブルゾン","秋冬春","jacket"],["outer","daily",3,3,"薄手のブルゾン","秋春","jacket"],["outer","daily",7,7,"薄手カーディガン","夏","cardigan"],
 
@@ -436,7 +437,7 @@ const CLOTHES=[
   ["inner","daily",0,0,"極厚の保温インナー","冬","long"],["inner","daily",1,1,"厚手の保温インナー","冬","long"],["inner","daily",2,3,"保温インナー","秋冬春","long"],["inner","daily",4,4,"ふつうの肌着","春秋","short"],["inner","daily",5,7,"冷感インナー","春夏秋","short"],
 
   ["bottoms","func",0,0,"防風の暖かいパンツ","冬","pants"],["bottoms","func",1,1,"裏起毛パンツ","冬","pants"],["bottoms","func",2,2,"伸びるデニム","秋冬春","denim"],["bottoms","func",3,5,"伸びるチノ","春秋","pants"],["bottoms","func",6,6,"涼しいスラックス","夏","pants"],["bottoms","func",7,7,"速乾ショーツ","夏","shorts"],
-  ["bottoms","trend",0,1,"裏起毛ワイドパンツ","冬","pants"],["bottoms","trend",2,2,"ワイドデニム","秋冬春","denim"],["bottoms","trend",3,5,"ワイドパンツ","春秋","pants"],["bottoms","trend",6,6,"薄手のワイドパンツ","夏","pants"],["bottoms","trend",7,7,"ワイドショーツ","夏","shorts"],
+  ["bottoms","trend",0,1,"裏起毛ストレートパンツ","冬","pants"],["bottoms","trend",2,2,"ストレートデニム","秋冬春","denim"],["bottoms","trend",3,5,"ストレートパンツ","春秋","pants"],["bottoms","trend",6,6,"薄手のワイドパンツ","夏","pants"],["bottoms","trend",7,7,"ワイドショーツ","夏","shorts"],
   ["bottoms","plain",0,1,"裏起毛の綿パンツ","冬","pants"],["bottoms","plain",2,5,"チノパン","春秋冬","pants"],["bottoms","plain",6,6,"麻混のパンツ","夏","pants"],["bottoms","plain",7,7,"綿のショーツ","夏","shorts"],
   ["bottoms","daily",0,1,"裏地付きチノ","冬","pants"],["bottoms","daily",2,5,"テーパードパンツ","春秋冬","pants"],["bottoms","daily",6,6,"薄手のパンツ","夏","pants"],["bottoms","daily",7,7,"ショーツ","夏","shorts"]
 ].map(([part,style,from,to,name,season,pic])=>({part,style,from,to,name,season,pic}));

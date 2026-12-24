@@ -28,6 +28,7 @@
 |---|---|
 | `docs/index.html` | アプリ本体（1枚の HTML。ライブラリなし） |
 | `DESIGN.md` | 見た目の決まり（色・形・部品・並べ方） |
+| `SEASONS.md` | 季節ごとのコーデと、見直しの手順 |
 | `docs/manifest.webmanifest`・`docs/icon-*.png` | ホーム画面に追加したときの名前とアイコン |
 | `tools/build_places.py`・`tools/tenki_cities.txt` | 地点一覧（`PLACES`）を作るスクリプトと元データ |
 
