@@ -55,7 +55,7 @@
 │   ├── forecast/        予報の取得・保存・貼り付け
 │   ├── ui/              画面の表示
 │   └── styles/          見た目（CSS）
-├── public/              ホーム画面に追加したときの名前とアイコン
+├── public/              ホーム画面に追加したときの名前とアイコン（元の絵は icon.svg。直したら icon-180.png と icon-512.png も同じ絵にする）
 ├── tools/               地点一覧を作るスクリプトと元データ
 ├── docker/, compose.yaml, .devcontainer/   開発環境
 ├── .github/workflows/   自動公開

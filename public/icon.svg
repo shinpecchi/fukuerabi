@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- 半袖Tの真ん中に温度計。丸く切り抜かれても欠けないように、絵は中央の8割に収める -->
+  <rect width="512" height="512" fill="#3d5079"/>
+  <path d="M190 97L91 141L113 240L157 229V416H355V229L399 240L421 141L322 97Q256 152 190 97Z" fill="#fff" stroke="#fff" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M228 188A28 28 0 0 1 284 188V291A52 52 0 1 1 228 291Z" fill="#fff" stroke="#22384d" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M256 236V335" stroke="#df4a3a" stroke-width="28" stroke-linecap="round"/>
+  <circle cx="256" cy="335" r="37" fill="#df4a3a"/>
+</svg>
