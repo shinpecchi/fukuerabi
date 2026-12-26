@@ -77,7 +77,7 @@ export function buildWhere() {
   });
 }
 
-/** 服の特徴：まとめて選ぶ4つのボタンと、種類ごとの選択欄 */
+/** 服の特徴：まとめて選ぶ4つのボタンと、種類ごとの選択欄。選んだらホームに出るように、コーデの型は「いつもの」に戻す */
 export function buildStyles() {
   const styles = Object.entries(STYLES) as [Style, string][];
   // 例として、真冬のインナー・20〜23℃のトップス・12〜16℃の羽織りを見せる
@@ -90,10 +90,12 @@ export function buildStyles() {
     const button = closest(e, "button[data-style]");
     if (!button) return;
     for (const [part] of PARTS) state.styles[part] = button.dataset.style as Style;
+    state.look = "usual";
     render();
   });
   buildSelects("parts", PARTS.map(([part, label]) => [`st-${part}`, part, label]), styles, (part, value) => {
     state.styles[part as Part] = value as Style;
+    state.look = "usual";
   });
 }
 
