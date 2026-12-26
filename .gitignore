@@ -18,8 +18,8 @@ agent.md
 
 # 手元の作業用ファイル
 .claude/
-places.js
-places.js.log
+node_modules
+dist
 __pycache__/
 .DS_Store
 Thumbs.db

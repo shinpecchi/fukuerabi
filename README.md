@@ -22,34 +22,67 @@
 - 地点・感じ方・画面の明るさなどは、設定画面で変えられる
 - 「ホーム画面に追加」すると、アプリのように開ける
 
+## どこを直すか
+
+| 直したいこと | ファイル |
+|---|---|
+| 服の名前・種類 | `src/data/clothes.ts` |
+| 気温の境目・傘・感じ方などの数字 | `src/data/rules.ts` |
+| 地点 | `tools/tenki_cities.txt`（直したら `npm run places`） |
+| 服の決め方・答えの文 | `src/logic/outfit.ts` |
+| 朝・昼・夜の気温のとり方 | `src/logic/daily.ts` |
+| 色・余白 | `src/styles/`（決まりは `DESIGN.md`） |
+| ホームの表示 | `src/ui/home.ts`、天気の表は `src/ui/weatherTable.ts` |
+| 設定画面 | `index.html`、`src/ui/settingsForm.ts` |
+| 予報の取得・保存・失敗したときの文 | `src/forecast/` |
+
 ## ファイル
 
-| ファイル | 役割 |
-|---|---|
-| `docs/index.html` | アプリ本体（1枚の HTML。ライブラリなし） |
-| `DESIGN.md` | 見た目の決まり（色・形・部品・並べ方） |
-| `SEASONS.md` | 季節ごとのコーデと、見直しの手順 |
-| `docs/manifest.webmanifest`・`docs/icon-*.png` | ホーム画面に追加したときの名前とアイコン |
-| `tools/build_places.py`・`tools/tenki_cities.txt` | 地点一覧（`PLACES`）を作るスクリプトと元データ |
-
-## 手元で動かす
-
 ```
-python -m http.server 8765 --directory docs
+├── index.html           画面の骨組み
+├── src/
+│   ├── main.ts          起動と、ボタンを押したときの動き
+│   ├── state.ts         画面の状態と、端末への保存
+│   ├── types.ts         データの形
+│   ├── data/            服・ルールの数字・地点
+│   ├── logic/           計算（体感温度・天気の種類・服の決め方）。画面にはさわらない
+│   ├── art/             服・人物・天気の絵（SVG）
+│   ├── forecast/        予報の取得・保存・貼り付け
+│   ├── ui/              画面の表示
+│   └── styles/          見た目（CSS）
+├── public/              ホーム画面に追加したときの名前とアイコン
+├── tools/               地点一覧を作るスクリプトと元データ
+├── docker/, compose.yaml, .devcontainer/   開発環境
+├── .github/workflows/   自動公開
+├── DESIGN.md            見た目の決まり
+└── SEASONS.md           季節ごとのコーデと、見直しの手順
 ```
 
-ブラウザで http://localhost:8765 を開きます（位置情報は https か localhost でないと使えません）。
+ライブラリは使わず、TypeScript と Vite だけで作っています。
+
+## 手元で動かす（Docker。手元の環境は汚さない）
+
+```sh
+docker compose up      # http://localhost:5173
+```
+
+ファイルを直すと、画面にすぐ反映されます（位置情報は https か localhost でないと使えません）。
+
+ほかの作業は、起動したまま別の画面で実行します。
+
+```sh
+docker compose exec app npm run typecheck   # 書きまちがいの確認
+docker compose exec app npm run build       # 公開用のファイルを dist に作る
+docker compose exec app npm run places      # 地点一覧を作り直す（2分以上かかる）
+```
 
 ## GitHub Pages で公開する
 
-アプリ本体は `docs` フォルダに入っているので、そのまま GitHub Pages で公開できます。
+`main` に push すると、型の確認とビルドをして、自動で公開します（`.github/workflows/deploy.yml`）。
 
-1. GitHub でリポジトリを作り、このフォルダを push する
-2. リポジトリの Settings → Pages を開く
-3. 「Build and deployment」の Source を「Deploy from a branch」にし、Branch を `main`、フォルダを `/docs` にして Save
-4. 数分後、`https://（ユーザー名）.github.io/（リポジトリ名）/` で開ける
+最初の1回だけ、**push する前に** Settings → Pages の「Build and deployment」の Source を「GitHub Actions」にします。前の版の「Deploy from a branch」（`/docs`）のままだと、公開できません。
 
-位置情報（現在地の予報）は https のページでしか使えません。GitHub Pages は https なので、そのまま使えます。
+`https://（ユーザー名）.github.io/（リポジトリ名）/` で開けます。
 
 ## データの出典・規約
 

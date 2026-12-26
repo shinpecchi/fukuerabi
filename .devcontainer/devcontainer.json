@@ -1,0 +1,11 @@
+{
+  // GitHub Codespaces（ブラウザで動く開発環境）や VS Code で、
+  // compose.yaml と同じコンテナを開くための設定
+  "name": "fukuerabi",
+  "dockerComposeFile": "../compose.yaml",
+  "service": "app",
+  "workspaceFolder": "/app",
+  "overrideCommand": true,
+  "forwardPorts": [5173],
+  "postCreateCommand": "npm ci"
+}

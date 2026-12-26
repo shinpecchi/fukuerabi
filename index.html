@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ふくえらび</title>
+<meta name="description" content="朝・昼・夜の気温から、着ていく服を決めます。">
+<!-- ホーム画面に追加したとき、アプリのように開く -->
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ふくえらび">
+<meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1d21" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<link rel="stylesheet" href="/src/styles/index.css">
+</head>
+<body>
+<!-- ホーム：毎朝見るものだけを、大事な順に。並びは DESIGN.md の4章 -->
+<main class="view" id="home">
+  <header class="top">
+    <button type="button" class="place" id="open-place"><small>天気の場所</small><span><svg aria-hidden="true" width="16" height="18" viewBox="0 0 16 18"><path d="M8 17Q2 11 2 7A6 6 0 0 1 14 7Q14 11 8 17Z" fill="var(--color-sky)" stroke="var(--color-ink)" stroke-width="1.8" stroke-linejoin="round"/><circle cx="8" cy="7" r="2" fill="var(--color-ink)"/></svg><b id="home-city"></b><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M2 5L7 10L12 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+    <div class="seg" id="day-tabs" role="group" aria-label="見る日"></div>
+    <button type="button" class="button plain" id="open-settings">設定</button>
+  </header>
+
+  <section class="alert" id="fc-alert" hidden>
+    <p id="fc-alert-msg" role="alert"></p>
+    <div class="row">
+      <button type="button" class="button primary" data-refetch>予報を取り直す</button>
+      <button type="button" class="button" id="open-input">気温を手で入れる</button>
+    </div>
+  </section>
+
+  <section class="today" id="today">
+    <div class="answer">
+      <p class="feel" id="feel"></p>
+      <h1 id="today-main" aria-live="polite"></h1>
+      <div class="tags" id="tags"></div>
+    </div>
+    <div class="outfit" id="outfit">
+      <div class="parts" id="slots"></div>
+      <div class="seg shift" id="shift-box" role="group" aria-label="服を1段変える">
+        <button type="button" id="sh-thin" data-shift="1">薄着に</button>
+        <button type="button" id="sh-keep" data-shift="0">そのまま</button>
+        <button type="button" id="sh-thick" data-shift="-1">厚着に</button>
+      </div>
+      <div class="lists" id="wearing"></div>
+    </div>
+  </section>
+
+  <section class="card wx" id="wx-card" aria-labelledby="h-wx">
+    <div class="wx-head">
+      <h2 id="h-wx">天気</h2>
+      <div class="seg" id="wx-view" role="group" aria-label="天気の見かた">
+        <button type="button" data-wx="slots">朝・昼・夜</button>
+        <button type="button" data-wx="hour">時間ごと</button>
+      </div>
+    </div>
+    <div class="wx-box" id="wx-box"><table class="wx-t" id="wx"></table></div>
+    <p class="wx-note" id="wx-note"></p>
+    <p class="wx-note" id="wx-src">気象データ：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（CC BY 4.0）</p>
+  </section>
+
+  <p class="note" data-fc-msg role="status">予報を取っています…</p>
+</main>
+
+<main class="view" id="settings" hidden>
+  <div>
+    <button type="button" class="button" id="close-settings">もどる</button>
+    <h1 id="settings-title" tabindex="-1">設定</h1>
+  </div>
+
+  <section class="group">
+    <h2 id="h-theme">画面の明るさ</h2>
+    <div class="three" role="group" aria-labelledby="h-theme">
+      <button type="button" class="button chip" id="th-light" data-theme-set="light">明るい</button>
+      <button type="button" class="button chip" id="th-dark" data-theme-set="dark">暗い</button>
+      <button type="button" class="button chip" id="th-system" data-theme-set="system">自動</button>
+    </div>
+    <p class="note">自動は、スマホの明るさの設定に合わせます。</p>
+  </section>
+
+  <section class="group" id="place-box">
+    <h2>天気の場所</h2>
+    <div class="two">
+      <div class="field"><label for="pref">都道府県</label><select id="pref"></select></div>
+      <div class="field"><label for="city">市区町村</label><select id="city"></select></div>
+    </div>
+    <div class="row">
+      <button type="button" class="button" id="here-btn">現在地の予報にする</button>
+      <button type="button" class="button" data-refetch>予報を取り直す</button>
+    </div>
+    <p class="note" data-fc-msg role="status"></p>
+  </section>
+
+  <section class="group">
+    <h2>自分に合わせる</h2>
+    <div class="field"><label for="adj">暑さ・寒さの感じ方</label><select id="adj"></select></div>
+    <span class="label">おもにいる場所</span>
+    <div class="three" id="places"></div>
+    <p class="note">室内を選んでも、行き帰りの上着は外の気温で決めます。感じ方と場所の補正は仮のルールです。</p>
+  </section>
+
+  <section class="group">
+    <h2 id="h-style">服の特徴</h2>
+    <div class="two" id="styles" role="group" aria-labelledby="h-style"></div>
+    <details id="d-parts">
+      <summary>服の種類ごとに選ぶ<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M5 2L10 7L5 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+      <div class="group"><div class="two" id="parts"></div></div>
+    </details>
+  </section>
+
+  <div class="folds">
+    <details id="d-input">
+      <summary>気温を手で入れる<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M5 2L10 7L5 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+      <div class="group">
+        <div class="two" role="group" aria-label="入れ方">
+          <button type="button" class="button chip" id="mode-temp" data-mode="temp">気温</button>
+          <button type="button" class="button chip" id="mode-index" data-mode="index">服装指数</button>
+        </div>
+        <p class="note" id="mode-note"></p>
+        <div class="temps" id="temps"></div>
+        <div class="result"><p id="input-result" role="status"></p>
+          <button type="button" class="button primary" id="see-home">この気温の服を見る</button></div>
+        <p class="note">服は体感温度（気温・湿度・風速から計算）で決めます。</p>
+      </div>
+    </details>
+    <details id="d-url">
+      <summary>ショートカットと予報のURL<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M5 2L10 7L5 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+      <div class="group">
+        <div class="field"><label for="paste">ショートカットの結果を貼る</label>
+          <textarea id="paste" rows="2" placeholder="ここを長押しして貼り付け"></textarea></div>
+        <span class="label">この地点の予報URL（ショートカットの「URL」に貼る）</span>
+        <p class="omurl" id="om-url"></p>
+        <div><button type="button" class="button" id="om-copy">このURLをコピー</button></div>
+        <p class="note" id="om-copy-msg" role="status">URLはタップすると全部選べます。</p>
+        <div class="links">
+          <a id="lnk-dress" href="#" target="_blank" rel="noopener">tenki.jpで服装指数を見る</a>
+          <a id="lnk-fc" href="#" target="_blank" rel="noopener">tenki.jpで予想気温を見る</a>
+        </div>
+      </div>
+    </details>
+    <details id="d-table">
+      <summary>気温と服の基準表<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M5 2L10 7L5 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+      <div class="group">
+        <div class="tablebox" tabindex="0" role="region" aria-label="気温と服の基準表"><table class="ref" id="table"></table></div>
+        <p class="note">指数は tenki.jp の表示を見比べて推定した値で、公式の計算式ではありません。</p>
+      </div>
+    </details>
+  </div>
+
+  <p class="credit">気象データ：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（CC BY 4.0）／地点の位置：国土地理院。予報は目安です。<br>
+  服装指数はこのアプリ独自の目安で、日本気象協会（tenki.jp）の服装指数ではありません。服の名前は一般的な呼び方で、特定の店や商品を指すものではありません。</p>
+</main>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

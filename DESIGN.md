@@ -344,7 +344,7 @@ shadow: { card: none, floating: "0 2px 8px rgb(34 56 77 / .14)" }   # ダーク�
 
 ## 9. CSS
 
-実物は `docs/index.html` の `<style>` にある。色を変えるときは、この資料の設定値と両方を直す。
+実物は `src/styles/tokens.css` にある。色を変えるときは、この資料の設定値と両方を直す。
 
 - 色は `--color-accent` のような役目の名前で書く。
 - ボタンは `class="button"`、いちばん大事な操作は `button primary`、選ぶものは `button chip`。

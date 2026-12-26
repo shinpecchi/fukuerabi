@@ -1,0 +1,36 @@
+/* 天気の表。「時間ごと」のときだけ、横に動く */
+.wx{padding:4px 14px 5px}
+.wx-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
+.wx-head h2{font-size:16px;line-height:1.25;white-space:nowrap}
+.wx-head .seg button{font-size:14px}
+.wx-box{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.wx-box::-webkit-scrollbar{display:none}
+.wx-t{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:14px;line-height:1.2;text-align:center}
+.wx-t col.slot{width:var(--col)}
+.wx-t.hour{width:max-content} .wx-t.hour col.name{width:76px} .wx-t.hour col.slot{width:var(--hour)}
+.wx-box:has(.hour){scroll-snap-type:x mandatory;scroll-padding-left:76px} .wx-t.hour thead th{scroll-snap-align:start}
+.wx-t th,.wx-t td{padding:0;font-weight:400;white-space:nowrap}
+.wx-t thead tr{height:66px}
+.wx-t tbody tr{height:44px}
+.wx-t tbody>tr>*{border-top:1px solid var(--color-line)}
+.wx-t thead th{vertical-align:top}
+.wx-t thead svg{display:block;margin:0 auto}
+.wx-t tr>:first-child{position:sticky;left:0;z-index:1;background:var(--color-surface);text-align:left}
+.wx-t b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
+.wx-t th b{font-size:14px} .wx-t .deg{font-size:18px;line-height:1.15}
+.wx-t small{display:block;font-size:14px;color:var(--color-sub);font-variant-numeric:tabular-nums}
+.wx-t .dir{display:flex;align-items:center;justify-content:center;gap:2px;font-size:14px}
+.wx-t .tip{vertical-align:bottom;white-space:normal;color:var(--color-sub);line-height:1.25;padding:0 4px 4px 0}
+.wx-t .tip svg{display:inline-block;vertical-align:-1px}
+/* 降水量のマス。1時間の量が多いほど濃い（l1＝小雨〜l4＝激しい雨） */
+.wx-t .wet{margin:2px;padding:1px 0;border-radius:var(--radius-field)}
+.wx-t .l1{background:var(--color-sky-soft)} .wx-t .l2{background:var(--color-sky)} .wx-t .l2 small{color:inherit}
+.wx-t .l3{background:var(--color-wet-strong);color:var(--color-on-wet-strong)} .wx-t .l4{background:var(--color-ink);color:var(--color-surface)} .wx-t .l3 small,.wx-t .l4 small{color:inherit}
+/* 朝・昼・夜の服を決めるのに使った時刻の目印 */
+.wx-t .pin{height:30px} .wx-t thead .pin svg{width:25px;height:30px}
+.wx-t .mark{background:var(--color-page)} .wx-t th.mark{border-radius:12px 12px 0 0} .wx-t tr:last-child td.mark{border-radius:0 0 12px 12px}
+.wx-note{font-size:14px;line-height:1.5;color:var(--color-sub)} .wx-note a{color:inherit}
+.wx-box+.wx-note{border-top:1px solid var(--color-line);padding-top:5px}
+@media (max-width:379px){.seg button{padding:4px 9px}.card{padding-left:10px;padding-right:10px}.top{padding-left:10px}}
+@media (max-width:350px){.top .plain{padding:4px 6px}.wx-head{gap:4px}.wx-head .seg button{padding:4px 7px}}
+.credit a{color:inherit}
