@@ -1,5 +1,6 @@
 /* 画面の状態と、端末（localStorage）への保存 */
 import { PARTS, STYLES } from "./data/clothes";
+import { type LookKey, LOOKS } from "./data/looks";
 import type { DayForecast, Part, RainInfo, Slot, Style, Where } from "./types";
 
 export const SLOTS: [Slot, string][] = [["morning", "朝"], ["noon", "昼"], ["night", "夜"]];
@@ -33,6 +34,8 @@ export interface State {
   /** 現在地の予報を使うか */
   useHere?: boolean;
   styles: Record<Part, Style>;
+  /** コーデの型。usual＝いつもの（styles で選んだ特徴のまま） */
+  look: LookKey | "usual";
   /** 感じ方（体感に足す℃） */
   adj: number;
   where: Record<Slot, Where>;
@@ -63,6 +66,7 @@ export const state: State = {
   pref: "兵庫県",
   city: "神戸市",
   styles: { outer: "plain", middle: "plain", tops: "plain", inner: "plain", bottoms: "plain" },
+  look: "usual",
   adj: 0,
   where: { morning: "out", noon: "out", night: "out" },
   room: "warm",
@@ -112,6 +116,7 @@ export function load() {
     }
     // 中間着がない前の版の保存は、トップスと同じ特徴にする
     if (saved.styles && !saved.styles.middle) state.styles.middle = state.styles.tops;
+    if (!Object.hasOwn(LOOKS, state.look)) state.look = "usual";
     state.shift = 0;
     if (saved.noFc === undefined) state.noFc = !state.edited;
     for (const [part] of PARTS) {

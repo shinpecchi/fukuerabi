@@ -3,6 +3,7 @@
    1日1セット。寒い日は「中間着」と「上着」の2枚、それより暖かい日は「羽織り」1枚で、朝・昼・夜を調整する。
    「そのまま」が基準。薄着に＝全体を1段うすい服に、厚着に＝1段あつい服に */
 import { CARDIGAN } from "../data/clothes";
+import { ALWAYS_OPEN_MIDDLE, looksAt } from "../data/looks";
 import { RULES } from "../data/rules";
 import { SLOTS, state } from "../state";
 import type { Cloth, Slot, Where } from "../types";
@@ -34,6 +35,8 @@ export type MiddleAct = "on" | "open" | "off";
 
 export interface DayOutfit {
   slots: SlotInfo[];
+  /** コーデの型を選べる気温か */
+  hasLooks: boolean;
   tops: Cloth;
   inner: Cloth;
   bottoms: Cloth;
@@ -110,6 +113,11 @@ export function decideOutfit(): DayOutfit {
   const coldest = slots.reduce((a, b) => (b.felt < a.felt ? b : a));
   const warmest = slots.reduce((a, b) => (b.felt > a.felt ? b : a));
 
+  // コーデの型：外の体感だけで決める（「屋外・室内」や「薄着に・厚着に」を押しても、選ぶボタンが消えないように）
+  const looks = looksAt(bandOf(Math.min(...slots.map((s) => s.outside))));
+  const look = looks && state.look !== "usual" ? state.look : null;
+  const styles = looks && look ? looks[look] : state.styles;
+
   // 「薄着に・厚着に」を足した気温帯。warmBand＝いちばん暖かい時間（いる場所）、coldBand＝いちばん寒い時間（外も入れる）
   const shift = state.shift;
   const bandAt = (s: SlotInfo) => clampBand(s.band + shift);
@@ -127,8 +135,8 @@ export function decideOutfit(): DayOutfit {
   const hasMiddle = coldFelt < M.below;
   // 暖房の室内：外が寒ければ、ぬがずに前を開けておく（少し外に出るときに、前を閉められるように）
   const warmInside = (s: SlotInfo) => s.where === "warm" && outerFeltAt(s) < M.below;
-  const opens = slots.some((s) => warmInside(s) || feltAt(s) >= M.open);
-  const middle = hasMiddle ? pickMiddle(opens, opens ? coldBand : warmBand) : null;
+  const opens = (look && ALWAYS_OPEN_MIDDLE.includes(look)) || slots.some((s) => warmInside(s) || feltAt(s) >= M.open);
+  const middle = hasMiddle ? pickMiddle(styles, opens, opens ? coldBand : warmBand) : null;
   const middleAct = (s: SlotInfo): MiddleAct => {
     if (warmInside(s)) return "open";
     return feltAt(s) < M.open ? "on" : feltAt(s) < M.off ? "open" : "off";
@@ -138,16 +146,16 @@ export function decideOutfit(): DayOutfit {
   let layer: Cloth | null = null;
   let layerUse: DayOutfit["layerUse"] = "normal";
   if (hasMiddle) {
-    layer = outerOverMiddle(coldFelt);
+    layer = outerOverMiddle(styles, coldFelt);
   } else {
-    const outer = pick("outer", coldBand);
+    const outer = pick(styles, "outer", coldBand);
     const hasCooler = slots.some((s) => s.where === "cool");
     if (outer && (coldBand < warmBand || coldBand <= 3 || coldBand === 7)) layer = outer;
     else if (coldBand === 4) layer = CARDIGAN; // 上着がない帯（16〜20℃）
     if (coldBand === 7 && warmBand === 7) {
       layerUse = hasCooler ? "cooler" : "carry"; // 真夏
     } else if (!layer && hasCooler && warmBand >= 6) {
-      layer = pick("outer", 7);
+      layer = pick(styles, "outer", 7);
       layerUse = "cooler";
     }
   }
@@ -165,10 +173,11 @@ export function decideOutfit(): DayOutfit {
   const average = Math.round(slots.reduce((sum, s) => sum + s.outside, 0) / slots.length);
   const base: Base = {
     slots,
+    hasLooks: looks !== null,
     // トップス：いちばん暖かい時間に1枚で過ごせるもの
-    tops: hasMiddle ? topsUnderMiddle(warmBand) : pickSure("tops", warmBand),
-    inner: pickSure("inner", betweenBand),
-    bottoms: pickSure("bottoms", betweenBand),
+    tops: hasMiddle ? topsUnderMiddle(styles, warmBand) : pickSure(styles, "tops", warmBand),
+    inner: pickSure(styles, "inner", betweenBand),
+    bottoms: pickSure(styles, "bottoms", betweenBand),
     middle,
     middleActs: hasMiddle ? slots.map(middleAct) : null,
     layer,

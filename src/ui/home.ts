@@ -3,12 +3,13 @@ import { clothSvg } from "../art/clothes";
 import { SWAP, WIND } from "../art/icons";
 import { personSvg } from "../art/person";
 import { SKY, skySvg } from "../art/weather";
+import { LOOKS } from "../data/looks";
 import { currentDayName } from "../forecast/day";
 import { dayName, jstDate } from "../logic/date";
 import type { DayOutfit } from "../logic/outfit";
 import { fetching, state, WHERE } from "../state";
 import type { Cloth } from "../types";
-import { $, escapeHtml, minus, nameHtml } from "./dom";
+import { $, escapeHtml, minus, nameHtml, setPressed } from "./dom";
 import { SLOT_TIME } from "./labels";
 
 const present = (list: (Cloth | null)[]) => list.filter((c) => c !== null);
@@ -92,10 +93,19 @@ const dayTabsHtml = () =>
     .map((day, i) => `<button type="button" data-day="${i}" aria-pressed="${i === state.dayIdx}">${escapeHtml(dayName(day.d))}</button>`)
     .join("");
 
+/** コーデの型を選ぶボタン（起動したときに1回だけ作る） */
+export function buildLooks() {
+  $("looks").innerHTML = Object.entries({ usual: "いつもの", ...LOOKS })
+    .map(([key, name]) => `<button type="button" class="button chip" data-look="${key}">${name}</button>`)
+    .join("");
+}
+
 export function renderHome(outfit: DayOutfit) {
   $("slots").innerHTML = slotsHtml(outfit);
   $("wearing").innerHTML = wearingHtml(outfit);
   $("tags").innerHTML = tagsHtml(outfit);
+  $("looks").hidden = !outfit.hasLooks;
+  setPressed("button[data-look]", (b) => b.dataset.look === state.look);
   $("home-city").textContent = state.city;
   $("day-tabs").innerHTML = dayTabsHtml();
 

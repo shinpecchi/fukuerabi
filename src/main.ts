@@ -4,9 +4,10 @@ import { clearForecast } from "./forecast/day";
 import { autoFetch, fetchHere, fetchSelected, watchReturn } from "./forecast/fetch";
 import { applyPaste, readFromUrl } from "./forecast/paste";
 import { showDay, syncDay } from "./forecast/show";
-import { fetching, load, state } from "./state";
+import { fetching, load, type State, state } from "./state";
 import type { Slot } from "./types";
 import { $, closest, onClick } from "./ui/dom";
+import { buildLooks } from "./ui/home";
 import { render } from "./ui/render";
 import { buildFeel, buildPlaces, buildStyles, buildTemps, buildWhere, selectPlace } from "./ui/settingsForm";
 import { setupTheme } from "./ui/theme";
@@ -39,6 +40,13 @@ onClick("button[data-shift]", (b) => {
   state.shift = Number(b.dataset.shift);
   render();
   scrollBy(0, b.getBoundingClientRect().top - top); // 念のため、押したボタンを同じ位置に保つ
+});
+
+$("looks").addEventListener("click", (e) => {
+  const look = closest(e, "button[data-look]")?.dataset.look;
+  if (!look) return;
+  state.look = look as State["look"];
+  render();
 });
 
 onClick("button[data-wx]", (b) => {
@@ -93,6 +101,7 @@ buildTemps();
 buildFeel();
 buildWhere();
 buildStyles();
+buildLooks();
 setupTheme();
 setupView();
 render();

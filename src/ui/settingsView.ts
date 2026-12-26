@@ -25,7 +25,7 @@ function baseTableHtml(slots: SlotInfo[]) {
   const today = new Set(slots.map((s) => s.band));
   const heads = ["気温", "細かい目安", "ざっくり目安", "指数（推定）", ...PARTS.map(([, name]) => name)];
   const rows = RULES.bands.map((band, i) => {
-    const clothes = PARTS.map(([part]) => `<td>${clothNameInTable(part, i)}</td>`).join("");
+    const clothes = PARTS.map(([part]) => `<td>${clothNameInTable(state.styles, part, i)}</td>`).join("");
     return `<tr class="${today.has(i) ? "on" : ""}"><td class="deg"><span class="sw" style="background:${toneOf(i)}"></span>${band.label}</td><td>${band.fine}</td><td>${band.rough}</td><td>${band.idx}</td>${clothes}</tr>`;
   });
   return `<thead><tr>${heads.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody>`;
