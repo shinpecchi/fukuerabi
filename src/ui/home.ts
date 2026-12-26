@@ -8,8 +8,9 @@ import { RULES } from "../data/rules";
 import { currentDayName } from "../forecast/day";
 import { dayName, jstDate } from "../logic/date";
 import type { DayOutfit } from "../logic/outfit";
+import { ownedClothes, pickOwned } from "../logic/owned";
 import { fetching, state, WHERE } from "../state";
-import type { Cloth } from "../types";
+import type { Cloth, Part } from "../types";
 import { $, escapeHtml, minus, nameHtml, setPressed } from "./dom";
 import { SLOT_TIME } from "./labels";
 
@@ -87,6 +88,22 @@ function wearingHtml({ slots, tops, inner, bottoms, middle, middleActs, layer, l
   return blocks.join("");
 }
 
+/** 手持ちの服から、すすめる服に近いものを出す。1着も登録していない人には、何も出さない */
+function ownedHtml(outfit: DayOutfit) {
+  const owned = ownedClothes().filter((o) => o.kind && o.kind !== "skip");
+  if (!owned.length) return "";
+  const names: Record<Part, string> = { outer: outfit.work === "suit" ? "コート" : "上着", middle: "中間着", tops: "トップス", inner: "インナー", bottoms: "ボトムス" };
+  // インナーを1着も登録していない人には、毎日「ありません」と出さない
+  const rows = pickOwned(outfit, owned).filter((r) => r.part !== "inner" || owned.some((o) => o.kind === "inner"));
+  const found = rows.filter((r) => r.picks.length);
+  const missing = rows.filter((r) => !r.picks.length).map((r) => names[r.part]).join("・");
+  const list = found.map(({ part, picks: [first, ...rest] }) => {
+    const notes = [first.stored ? "しまってある" : "", rest.length ? `ほか${rest.length}着` : ""].filter(Boolean).join("・");
+    return `<div><dt>${names[part]}</dt><dd>${escapeHtml(first.name)}${notes && `<small>${notes}</small>`}</dd></div>`;
+  }).join("");
+  return `<div class="wearing"><h3>手持ちの服なら</h3>${list && `<dl class="owned">${list}</dl>`}${missing && `<p>${missing}は、今日に合う服が見つかりません。</p>`}</div>`;
+}
+
 /** 札は天気だけで決める（場所や「薄着に・厚着に」で増えたり減ったりすると、下のボタンが動くため） */
 function tagsHtml({ umbrella, windy }: DayOutfit) {
   const tag = (svg: string, text: string) => `<span class="tag">${svg}${text}</span>`;
@@ -114,7 +131,7 @@ export function buildLooks() {
 
 export function renderHome(outfit: DayOutfit) {
   $("slots").innerHTML = slotsHtml(outfit);
-  $("wearing").innerHTML = wearingHtml(outfit);
+  $("wearing").innerHTML = wearingHtml(outfit) + ownedHtml(outfit);
   $("tags").innerHTML = tagsHtml(outfit);
   $("work-day").hidden = state.work === "none";
   setPressed("button[data-workday]", (b) => (b.dataset.workday === "1") === state.workday);

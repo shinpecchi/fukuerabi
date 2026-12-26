@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc && npm run seasons && vite build",
+    "build": "tsc && npm run seasons && npm run names && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc",
     "seasons": "node tools/check_seasons.ts",
+    "names": "node tools/check_names.ts",
     "places": "node tools/build_places.ts"
   },
   "devDependencies": {

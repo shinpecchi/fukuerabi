@@ -8,7 +8,7 @@
 <!-- ホーム画面に追加したとき、アプリのように開く -->
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png">
-<link rel="icon" href="/icon-180.png">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ふくえらび">
@@ -127,6 +127,20 @@
     <details id="d-parts">
       <summary>服の種類ごとに選ぶ<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M5 2L10 7L5 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
       <div class="group"><div class="two" id="parts"></div></div>
+    </details>
+  </section>
+
+  <section class="group">
+    <h2><label for="owned">手持ちの服</label></h2>
+    <textarea id="owned" rows="4" aria-describedby="owned-help" placeholder="ダウンジャケット（黒）&#10;ボタンダウンシャツ / 春・秋・冬"></textarea>
+    <p class="note" id="owned-help">1行に1着、服の名前を書くと、ホームに「手持ちの服なら」が出ます。名前の後ろに「/ 秋・冬」と季節も書けます。書いた内容は、この端末の中にだけ残ります。</p>
+    <p class="note" id="owned-from" role="status"></p>
+    <details id="owned-result" hidden>
+      <summary><span id="owned-count"></span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M5 2L10 7L5 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+      <div class="group">
+        <ul class="owned-list" id="owned-list"></ul>
+        <p class="note">名前にある言葉から推測しています。ちがうときは、「長袖シャツ」のように種類の言葉を足してください。</p>
+      </div>
     </details>
   </section>
 

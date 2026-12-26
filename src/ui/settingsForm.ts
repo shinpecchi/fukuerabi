@@ -122,6 +122,17 @@ export function buildWorks() {
   });
 }
 
+/* 手持ちの服 */
+
+export function buildOwned() {
+  const box = $<HTMLTextAreaElement>("owned");
+  box.value = state.owned;
+  box.addEventListener("input", () => {
+    state.owned = box.value;
+    render();
+  });
+}
+
 /* 今の着こなし */
 
 /** 今の季節に調べた内容（data/seasons/）。まだ調べていない季節は、項目ごと出さない */
