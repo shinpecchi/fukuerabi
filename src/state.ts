@@ -41,6 +41,8 @@ export interface State {
   work: WorkKey;
   workday: boolean;
   fire: boolean;
+  /** 設定に書いた手持ちの服（1行に1着） */
+  owned: string;
   /** 感じ方（体感に足す℃） */
   adj: number;
   where: Record<Slot, Where>;
@@ -75,6 +77,7 @@ export const state: State = {
   work: "none",
   workday: true,
   fire: false,
+  owned: "",
   adj: 0,
   where: { morning: "out", noon: "out", night: "out" },
   room: "warm",
@@ -126,6 +129,7 @@ export function load() {
     if (saved.styles && !saved.styles.middle) state.styles.middle = state.styles.tops;
     if (!Object.hasOwn(LOOKS, state.look)) state.look = "usual";
     if (!Object.hasOwn(WORKS, state.work)) state.work = "none";
+    if (typeof state.owned !== "string") state.owned = "";
     state.shift = 0;
     if (saved.noFc === undefined) state.noFc = !state.edited;
     for (const [part] of PARTS) {

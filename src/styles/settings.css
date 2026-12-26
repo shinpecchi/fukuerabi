@@ -41,3 +41,6 @@ details>.group{padding-bottom:16px}
 .sources{margin:0;padding:0;list-style:none} .sources a{display:flex;align-items:center;min-height:44px;font-size:14px}
 .check{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700}
 .check input{flex:none;width:22px;height:22px;accent-color:var(--color-accent)}
+.owned-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.owned-list b,.owned-list span{display:block;overflow-wrap:anywhere;font-size:14px} .owned-list span{color:var(--color-sub)}
+#owned-from:empty{display:none}

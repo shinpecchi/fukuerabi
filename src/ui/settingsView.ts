@@ -3,9 +3,11 @@ import { PARTS } from "../data/clothes";
 import { RULES } from "../data/rules";
 import { indexRow } from "../logic/feels";
 import type { DayOutfit, SlotInfo } from "../logic/outfit";
+import { type OwnedCloth, ownedClothes, readNote } from "../logic/owned";
 import { clothNameInTable } from "../logic/wardrobe";
 import { SLOTS, state } from "../state";
-import { $, setPressed } from "./dom";
+import type { NameKind } from "../data/names";
+import { $, escapeHtml, setPressed } from "./dom";
 
 /** 気温帯の目印の色（styles/tokens.css の --t1〜--t8） */
 const toneOf = (band: number) => `var(--t${band + 1})`;
@@ -31,12 +33,31 @@ function baseTableHtml(slots: SlotInfo[]) {
   return `<thead><tr>${heads.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody>`;
 }
 
+const KIND_NAMES: Record<Exclude<NameKind, "skip">, string> = {
+  puffer: "ダウン・中わた", coat: "コート", jacket: "ブルゾン・ジャケット", vest: "ベスト", cardigan: "カーディガン", zip: "前開きの中間着",
+  knit: "ニット・スウェット", long: "長袖T", shirt: "シャツ", short: "半袖", inner: "インナー", pants: "パンツ", denim: "デニム", shorts: "ショートパンツ",
+};
+
+/** 手持ちの服：名前から読み取った種類を見せて、まちがいに気づけるようにする */
+function renderOwned() {
+  const owned = ownedClothes();
+  const fromNote = readNote().length;
+  $("owned-from").textContent = fromNote ? `closet-noteの${fromNote}着も使っています。` : "";
+  $("owned-result").hidden = !owned.length;
+  if (!owned.length) return;
+  const usable = owned.filter((o) => o.kind && o.kind !== "skip").length;
+  $("owned-count").textContent = `${owned.length}着のうち${usable}着の種類が分かりました`;
+  const guess = ({ kind, season }: OwnedCloth) => (kind === null ? "種類が分かりません" : kind === "skip" ? "服選びには使いません" : `${KIND_NAMES[kind]}（${season === "春夏秋冬" ? "一年中" : season}）`);
+  $("owned-list").innerHTML = owned.map((o) => `<li><b>${escapeHtml(o.name)}</b><span>${guess(o)}</span></li>`).join("");
+}
+
 export function renderSettings(outfit: DayOutfit) {
   setPressed("button[data-shift]", (b) => Number(b.dataset.shift) === state.shift);
   setPressed("button[data-style]", (b) => PARTS.every(([part]) => state.styles[part] === b.dataset.style));
   setPressed("button[data-work]", (b) => b.dataset.work === state.work);
   $("fire-box").hidden = state.work !== "uniform";
   $<HTMLInputElement>("fire").checked = state.fire;
+  renderOwned();
   for (const [part] of PARTS) $<HTMLSelectElement>(`st-${part}`).value = state.styles[part];
   for (const [slot] of SLOTS) $<HTMLSelectElement>(`w-${slot}`).value = state.where[slot] || "out";
 

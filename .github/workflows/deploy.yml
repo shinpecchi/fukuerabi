@@ -21,7 +21,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx tsc && npm run seasons && npx vite build --base=/${{ github.event.repository.name }}/
+      - run: npx tsc && npm run seasons && npm run names && npx vite build --base=/${{ github.event.repository.name }}/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
