@@ -1,0 +1,45 @@
+{
+  "season": "冬",
+  "months": [12, 1, 2],
+  "checked": "2026-12-26",
+  "points": [
+    { "title": "上着", "text": "短め丈のブルゾンやジャケットが増えている。長めのコートも、冬の定番として残っている。", "sources": [0, 1, 2] },
+    { "title": "パンツ", "text": "太い形だけでなく、細めの形も戻ってきた。迷ったら、まっすぐか、すそに向かって少し細くなる形。", "sources": [2, 3] },
+    { "title": "全体の形", "text": "上と下の、どちらか片方だけをゆったりさせる。両方をゆったりさせると、着ぶくれして見える。", "sources": [3, 4] },
+    { "title": "ニット", "text": "ケーブル編みのニットが合わせやすい。首元で変化をつけるなら、ハーフジップも選べる。", "sources": [1, 2, 3] },
+    { "title": "色", "text": "黒・紺・グレーを土台に、ブラウン系を1つ足す。", "sources": [3, 4] },
+    { "title": "素材", "text": "太いうねのコーデュロイや、レザーのように、表面に表情がある生地が目立つ。", "sources": [3, 5] }
+  ],
+  "names": [
+    { "part": "tops", "from": 0, "to": 1, "name": "ケーブル編みのニット" },
+    { "part": "tops", "from": 2, "to": 2, "name": "ハーフジップのスウェット" }
+  ],
+  "looks": [
+    {
+      "band": 0,
+      "neat": { "outer": "plain", "middle": "plain", "tops": "daily", "inner": "plain", "bottoms": "daily" },
+      "easy": { "outer": "trend", "middle": "trend", "tops": "trend", "inner": "trend", "bottoms": "trend" },
+      "warm": { "outer": "func", "middle": "func", "tops": "plain", "inner": "func", "bottoms": "func" }
+    },
+    {
+      "band": 1,
+      "neat": { "outer": "plain", "middle": "plain", "tops": "daily", "inner": "plain", "bottoms": "daily" },
+      "easy": { "outer": "trend", "middle": "trend", "tops": "trend", "inner": "trend", "bottoms": "trend" },
+      "warm": { "outer": "func", "middle": "func", "tops": "plain", "inner": "func", "bottoms": "func" }
+    },
+    {
+      "band": 2,
+      "neat": { "outer": "plain", "middle": "plain", "tops": "daily", "inner": "plain", "bottoms": "daily" },
+      "easy": { "outer": "trend", "middle": "trend", "tops": "trend", "inner": "trend", "bottoms": "trend" },
+      "warm": { "outer": "func", "middle": "func", "tops": "plain", "inner": "func", "bottoms": "func" }
+    }
+  ],
+  "sources": [
+    { "title": "短め丈の上着の記事（2026-11-27）", "url": "https://magazine.nikkei.com/article/DGXZQOGB134NG0T11C26A1000000" },
+    { "title": "30代の冬の着こなし（2026-12-23更新）", "url": "https://buonavita.jp/mens-fashion-30s-winter/" },
+    { "title": "40代の冬の着こなし（2026-12-23更新）", "url": "https://buonavita.jp/mens-fashion-40s-winter/" },
+    { "title": "2026年秋冬の5つの傾向（2026-10-05）", "url": "https://mensbasics.hatenablog.com/entry/2026/10/05/204252" },
+    { "title": "冬の定番と着ぶくれしない着方（2026-08-18更新）", "url": "https://www.clubd.co.jp/mensfashion/post-18638/" },
+    { "title": "秋冬の上着と素材", "url": "https://stylehaus.jp/articles/31379/" }
+  ]
+}

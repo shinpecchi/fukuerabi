@@ -5,11 +5,12 @@
 import { CARDIGAN } from "../data/clothes";
 import { ALWAYS_OPEN_MIDDLE, looksAt } from "../data/looks";
 import { RULES } from "../data/rules";
+import { JACKET_OFF, suitCoat, suitMiddle, suitPants, suitShirt, uniformInner, uniformMiddle, uniformPants, uniformTop, type WorkKey } from "../data/work";
 import { SLOTS, state } from "../state";
 import type { Cloth, Slot, Where } from "../types";
 import { bandOf, clampBand, feltInPlace, feltOutside, humidityOf, indexOfTemp, tempOf, windOf } from "./feels";
 import { wetLevel } from "./sky";
-import { outerOverMiddle, pick, pickMiddle, pickSure, topsUnderMiddle } from "./wardrobe";
+import { outerBand, outerOverMiddle, pick, pickMiddle, pickSure, topsUnderMiddle, workBottoms, workTops } from "./wardrobe";
 
 export interface SlotInfo {
   slot: Slot;
@@ -37,6 +38,10 @@ export interface DayOutfit {
   slots: SlotInfo[];
   /** コーデの型を選べる気温か */
   hasLooks: boolean;
+  /** 今日の仕事の服。休みの日と、選んでいないときは null */
+  work: Exclude<WorkKey, "none"> | null;
+  /** スーツのジャケットを着る時間か */
+  jacketOn: boolean[];
   tops: Cloth;
   inner: Cloth;
   bottoms: Cloth;
@@ -84,8 +89,13 @@ function pickUmbrella(): DayOutfit["umbrella"] {
 
 type Base = Omit<DayOutfit, "headline" | "advice">;
 
-function makeHeadline({ tops, middle, layer, layerUse, layerActs }: Base): string[] {
+function makeHeadline({ tops, inner, middle, layer, layerUse, layerActs, work, jacketOn }: Base): string[] {
   const wornSomewhere = layerActs.includes("on");
+  if (work === "uniform") return ["仕事着の中に、", `${(middle ?? inner).name}。`];
+  if (work === "suit") {
+    if (layer) return [`スーツに${middle ? middle.name : ""}、`, `${wornSomewhere ? "" : "外では"}${layer.name}。`];
+    return middle ? ["スーツの中に、", `${middle.name}。`] : jacketOn.includes(true) ? ["スーツだけで", "過ごせます。"] : ["ジャケットをぬいで、", `${tops.name}で過ごす。`];
+  }
   if (middle) {
     if (!layer) return [`${tops.name}に、`, `${middle.name}。`];
     return [`${middle.name}に、`, `${wornSomewhere ? "" : "外では"}${layer.name}。`];
@@ -97,11 +107,16 @@ function makeHeadline({ tops, middle, layer, layerUse, layerActs }: Base): strin
 }
 
 /** 絵を見てもわからないことを1つだけ（上にあるものほど大事） */
-function makeAdvice({ slots, middle, layer, layerUse, layerActs, windy }: Base, stayWarmInside: boolean, gap: number): string {
+function makeAdvice({ slots, middle, layer, layerUse, layerActs, windy, work, jacketOn }: Base, stayWarmInside: boolean, gap: number): string {
+  if (work === "uniform") return "職場の決まりがあるときは、そちらを優先してください。";
   const outdoors = slots.filter((s) => s.where === "out");
   const windyOutside = outdoors.some((s) => windOf(s.slot) >= 5) || (windy && layerActs.includes("out"));
-  if (layer && layerUse === "normal" && windyOutside) return "風が強いので、羽織りは風を通しにくいものを。";
+  if (layer && layerUse === "normal" && windyOutside) return work === "suit" ? "風が強いので、コートの前を閉めて。" : "風が強いので、羽織りは風を通しにくいものを。";
   if (outdoors.some((s) => s.temp >= 22 && humidityOf(s.slot) >= 75)) return "蒸し暑い日です。汗を吸うインナーを。";
+  if (work === "suit") {
+    if (jacketOn.includes(true) && jacketOn.includes(false)) return "暑い時間は、ジャケットをぬいで。";
+    return middle || layer ? "室内で暑いときは、ジャケットをぬいで。" : "";
+  }
   if (middle && stayWarmInside) return "少し外に出るときは、前を閉めて。";
   if (gap >= 10 && layer && !middle) return "寒暖差が大きい日。前開きの羽織りが便利です。";
   return "";
@@ -117,6 +132,10 @@ export function decideOutfit(): DayOutfit {
   const looks = looksAt(bandOf(Math.min(...slots.map((s) => s.outside))));
   const look = looks && state.look !== "usual" ? state.look : null;
   const styles = looks && look ? looks[look] : state.styles;
+
+  // 仕事の日だけ、仕事の服に合わせる。スーツと作業服・制服は、型では変わらない
+  const work = state.workday && state.work !== "none" ? state.work : null;
+  const isFixed = work === "suit" || work === "uniform";
 
   // 「薄着に・厚着に」を足した気温帯。warmBand＝いちばん暖かい時間（いる場所）、coldBand＝いちばん寒い時間（外も入れる）
   const shift = state.shift;
@@ -173,11 +192,14 @@ export function decideOutfit(): DayOutfit {
   const average = Math.round(slots.reduce((sum, s) => sum + s.outside, 0) / slots.length);
   const base: Base = {
     slots,
-    hasLooks: looks !== null,
+    hasLooks: looks !== null && !isFixed,
+    work,
+    jacketOn: slots.map((s) => work === "suit" && (s.where === "cool" || feltAt(s) < JACKET_OFF)),
     // トップス：いちばん暖かい時間に1枚で過ごせるもの
-    tops: hasMiddle ? topsUnderMiddle(styles, warmBand) : pickSure(styles, "tops", warmBand),
+    tops: work === "casual" ? workTops(styles, hasMiddle ? Math.max(warmBand, 5) : warmBand)
+      : hasMiddle ? topsUnderMiddle(styles, warmBand) : pickSure(styles, "tops", warmBand),
     inner: pickSure(styles, "inner", betweenBand),
-    bottoms: pickSure(styles, "bottoms", betweenBand),
+    bottoms: work === "casual" ? workBottoms(betweenBand) : pickSure(styles, "bottoms", betweenBand),
     middle,
     middleActs: hasMiddle ? slots.map(middleAct) : null,
     layer,
@@ -188,6 +210,26 @@ export function decideOutfit(): DayOutfit {
     average,
     day: RULES.days.find((d) => average <= d.upTo) ?? RULES.days[RULES.days.length - 1],
   };
+
+  if (isFixed) {
+    // 決まっている服の中と外だけを選ぶ。中に足す服は、前を開けられないので「着る」か「ぬぐ」
+    const isSuit = work === "suit";
+    const inHeat = slots.some(warmInside);
+    // スーツで暖房の室内にいる日は、ニットだと暑いのでベストにする
+    base.middle = isSuit ? suitMiddle(inHeat && coldBand < 2 ? 2 : coldBand) : uniformMiddle(coldBand, state.fire);
+    base.middleActs = base.middle && slots.map((s) => (feltAt(s) >= (isSuit ? M.off : M.open) && !(isSuit && warmInside(s)) ? "off" : "on"));
+    base.tops = isSuit ? suitShirt(warmBand) : uniformTop;
+    base.bottoms = isSuit ? suitPants : uniformPants;
+    if (!isSuit) base.inner = uniformInner(betweenBand, state.fire);
+    const coat = isSuit && coldFelt < M.light ? suitCoat(outerBand(coldFelt)) : null;
+    base.layer = coat;
+    base.layerUse = "normal";
+    base.layerActs = slots.map((s) => {
+      if (!coat) return "off";
+      if (feltAt(s) < M.outer) return "on";
+      return s.where !== "out" && outerFeltAt(s) < M.outer ? "out" : "off";
+    });
+  }
   return {
     ...base,
     headline: makeHeadline(base),

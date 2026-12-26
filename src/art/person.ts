@@ -10,6 +10,9 @@ const SKIN = "#efc9a8";
 const BODY = "M66 59L80 66L94 59Q108 62 113 74L124 142L111 146L104 104L106 146H54L56 104L49 146L36 142L47 74Q52 62 66 59Z";
 const JACKET = "M66 55Q50 59 44 74L29 148L46 153L53 112L51 160H73L71 72Z";
 
+const SUIT = "#6b7f9e";
+const UNIFORM = "#6d8799";
+
 type Draw = (color: string) => string;
 
 /** 左半分を描いて、右に写す */
@@ -40,13 +43,36 @@ export interface Worn {
   tops: Cloth;
   middle: Cloth | null;
   layer: Cloth | null;
+  /** 決まっている仕事の服。jacket＝スーツのジャケットを着ている */
+  work?: "suit" | "jacket" | "uniform" | null;
 }
 
 /** opened＝中間着の前を開けるか、label＝読み上げの文 */
-export function personSvg({ bottoms, tops, middle, layer }: Worn, opened: boolean, label: string) {
+/** スーツのジャケット。えりの間に、シャツと中に足した服が見える */
+const suitJacket = (shirt: string, inside: string | null) =>
+  `<path d="${BODY}" fill="${SUIT}" ${LINE}/><path d="M67 58H93L80 104Z" fill="${inside ?? shirt}" ${LINE}/>${inside ? `<path d="M70 58H90L80 82Z" fill="${shirt}" ${INNER_LINE}/>` : ""}<path d="M80 104V146M85 114V114.1M85 126V126.1M58 126H69M91 126H102" ${INNER_LINE}/>`;
+
+/** 作業服・制服のえりもとに見える服。フリースは立ちえりとファスナー、ベストはVの形、ニットは二重の丸首、足さない日は白いインナー */
+const underUniform = (c: Cloth | null) => {
+  const front = (color: string) => `<path d="M64 57H96L80 102Z" fill="${color}" ${LINE}/>`;
+  const neck = (d: string) => `<path d="${d}" ${INNER_LINE}/>`;
+  if (!c) return front("#ffffff") + neck("M69 58Q80 70 91 58");
+  const color = PICS[c.pic].color;
+  if (c.pic === "zip") return `${front(color)}<path d="M69 48Q80 54 91 48L93 61Q80 69 67 61Z" fill="${color}" ${LINE}/>${neck("M80 52V98")}`;
+  if (c.pic === "vest") return `${front(color)}<path d="M69 57H91L80 78Z" fill="#ffffff" ${INNER_LINE}/>${neck("M80 78V98M74 86H86")}`;
+  return `${front(color)}<path d="M70 57Q80 69 90 57Z" fill="#ffffff" ${INNER_LINE}/>${neck("M69 61Q80 75 91 61")}`;
+};
+
+/** 作業服・制服。前は閉じ、開いたえりの間から中の服を見せる。ふた付きの胸ポケットと、すそのベルトを付ける */
+const uniform = (inside: Cloth | null) => {
+  const half = `<path d="M66 53L80 102L66 87L69 80L58 76L60 61Z" fill="${UNIFORM}" ${LINE}/><path d="M59 97H73V111H59ZM59 101L66 105L73 101M60 126H71" ${INNER_LINE}/>`;
+  return `<path d="${BODY}" fill="${UNIFORM}" ${LINE}/>${underUniform(inside)}${mirror(half)}<path d="M80 102V146M55 137H105" ${INNER_LINE}/>${[110, 124].map((y) => `<circle cx="84" cy="${y}" r="1.6" fill="#22384d"/>`).join("")}`;
+};
+
+export function personSvg({ bottoms, tops, middle, layer, work }: Worn, opened: boolean, label: string) {
   const colorOf = (c: Cloth) => PICS[c.pic].color;
   const isShirt = tops.pic === "shirt";
-  const legs = colorOf(bottoms);
+  const legs = work === "uniform" ? UNIFORM : work ? SUIT : colorOf(bottoms);
   const parts: string[] = [];
 
   // ボトムス
@@ -62,7 +88,9 @@ export function personSvg({ bottoms, tops, middle, layer }: Worn, opened: boolea
     `<path d="M73 44H87V64H73Z" fill="${SKIN}" ${LINE}/>`,
   );
   // トップスと中間着
-  if (middle && !opened) {
+  if (work === "uniform") parts.push(uniform(middle));
+  else if (work === "jacket") parts.push(suitJacket(colorOf(tops), middle && colorOf(middle)));
+  else if (middle && !opened) {
     if (isShirt) parts.push(`<path d="M55 142H105V153H55Z" fill="${colorOf(tops)}" ${LINE}/>`); // すそが少し見える
     parts.push((CLOSED[middle.pic] ?? CLOSED.knit)(colorOf(middle)));
     if (middle.pic === "cardigan") parts.push(`<path d="M68 58H92L80 100Z" fill="${colorOf(tops)}" ${LINE}/>`);

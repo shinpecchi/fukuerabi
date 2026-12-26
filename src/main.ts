@@ -9,7 +9,7 @@ import type { Slot } from "./types";
 import { $, closest, onClick } from "./ui/dom";
 import { buildLooks } from "./ui/home";
 import { render } from "./ui/render";
-import { buildFeel, buildPlaces, buildStyles, buildTemps, buildWhere, selectPlace } from "./ui/settingsForm";
+import { buildFeel, buildPlaces, buildStyles, buildTemps, buildTrend, buildWhere, buildWorks, selectPlace } from "./ui/settingsForm";
 import { setupTheme } from "./ui/theme";
 import { restoreView, setupView } from "./ui/view";
 import { fitHours } from "./ui/weatherTable";
@@ -46,6 +46,11 @@ $("looks").addEventListener("click", (e) => {
   const look = closest(e, "button[data-look]")?.dataset.look;
   if (!look) return;
   state.look = look as State["look"];
+  render();
+});
+
+onClick("button[data-workday]", (b) => {
+  state.workday = b.dataset.workday === "1";
   render();
 });
 
@@ -102,6 +107,8 @@ buildFeel();
 buildWhere();
 buildStyles();
 buildLooks();
+buildWorks();
+buildTrend();
 setupTheme();
 setupView();
 render();

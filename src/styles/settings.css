@@ -37,3 +37,7 @@ details>.group{padding-bottom:16px}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .credit{font-size:14px;color:var(--color-sub)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.trend{margin:0} .trend dt{font-weight:700} .trend dd{margin:0 0 10px;line-height:1.6}
+.sources{margin:0;padding:0;list-style:none} .sources a{display:flex;align-items:center;min-height:44px;font-size:14px}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700}
+.check input{flex:none;width:22px;height:22px;accent-color:var(--color-accent)}

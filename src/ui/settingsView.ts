@@ -34,6 +34,9 @@ function baseTableHtml(slots: SlotInfo[]) {
 export function renderSettings(outfit: DayOutfit) {
   setPressed("button[data-shift]", (b) => Number(b.dataset.shift) === state.shift);
   setPressed("button[data-style]", (b) => PARTS.every(([part]) => state.styles[part] === b.dataset.style));
+  setPressed("button[data-work]", (b) => b.dataset.work === state.work);
+  $("fire-box").hidden = state.work !== "uniform";
+  $<HTMLInputElement>("fire").checked = state.fire;
   for (const [part] of PARTS) $<HTMLSelectElement>(`st-${part}`).value = state.styles[part];
   for (const [slot] of SLOTS) $<HTMLSelectElement>(`w-${slot}`).value = state.where[slot] || "out";
 
