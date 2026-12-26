@@ -20,15 +20,26 @@ function sure(cloth: Cloth | null, styles: Styles, part: Part, band: number): Cl
   return cloth;
 }
 
+/** 中間着の上に着る上着の気温帯。2＝軽い上着、1＝暖かい上着、0＝ダウン */
+export const outerBand = (felt: number) => (felt >= RULES.middle.warm ? 2 : felt >= RULES.middle.down ? 1 : 0);
+
 /** 中間着の上に着る上着。felt＝いちばん寒い時間の、外の体感 */
 export function outerOverMiddle(styles: Styles, felt: number): Cloth | null {
-  const { light, warm, down } = RULES.middle;
-  if (felt >= light) return null;
-  return pick(styles, "outer", felt >= warm ? 2 : felt >= down ? 1 : 0);
+  if (felt >= RULES.middle.light) return null;
+  return pick(styles, "outer", outerBand(felt));
 }
 
 /** 中間着の下に着る土台。長袖シャツか、それより暑い時間があれば半袖 */
 export const topsUnderMiddle = (styles: Styles, warmBand: number) => pickSure(styles, "tops", Math.max(warmBand, 5));
+
+/** 私服の仕事の日：えり付きの服にする。寒い帯のニットなどは、そのまま */
+export function workTops(styles: Styles, band: number): Cloth {
+  if (band >= 6) return pickSure({ ...styles, tops: "daily" }, "tops", 6); // 半袖シャツ
+  return pickSure(styles, "tops", band === 4 ? 5 : band);
+}
+
+/** 私服の仕事の日：デニムとショーツを避ける（SEASONS.md の「ボトムス（仕事）」） */
+export const workBottoms = (band: number): Cloth => sure(findCloth("bottoms", "daily", Math.min(band, 6)), { bottoms: "daily" } as Styles, "bottoms", band);
 
 /** 中間着。opens＝前が開く服にするか。かぶる服は、トップスのニット・スウェットから選ぶ */
 export function pickMiddle(styles: Styles, opens: boolean, band: number): Cloth {

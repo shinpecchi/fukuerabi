@@ -1,4 +1,4 @@
-# main に変更が入ったとき・手動ボタンで、型の確認 → ビルド → GitHub Pages に公開
+# main に変更が入ったとき・手動ボタンで、型と季節のファイルの確認 → ビルド → GitHub Pages に公開
 name: Deploy to GitHub Pages
 on:
   push:
@@ -21,7 +21,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx tsc && npx vite build --base=/${{ github.event.repository.name }}/
+      - run: npx tsc && npm run seasons && npx vite build --base=/${{ github.event.repository.name }}/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

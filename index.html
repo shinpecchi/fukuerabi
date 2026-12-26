@@ -44,6 +44,10 @@
     </div>
     <div class="outfit" id="outfit">
       <div class="parts" id="slots"></div>
+      <div class="seg shift" id="work-day" role="group" aria-label="仕事の日か、休みの日か" hidden>
+        <button type="button" id="wd-work" data-workday="1">仕事</button>
+        <button type="button" id="wd-rest" data-workday="0">休み</button>
+      </div>
       <div class="looks" id="looks" role="group" aria-label="コーデの型を選ぶ" hidden></div>
       <div class="seg shift" id="shift-box" role="group" aria-label="服を1段変える">
         <button type="button" id="sh-thin" data-shift="1">薄着に</button>
@@ -108,6 +112,16 @@
   </section>
 
   <section class="group">
+    <h2 id="h-work">仕事の服</h2>
+    <div class="two" id="works" role="group" aria-labelledby="h-work"></div>
+    <div id="fire-box" hidden>
+      <label class="check"><input type="checkbox" id="fire">火を使う職場（化学繊維をすすめない）</label>
+      <p class="note">溶接など火花が飛ぶ作業では、難燃性の作業服が先です。綿も、火花が付くとくすぶって燃えることがあります。職場の決まりを優先してください。</p>
+    </div>
+    <p class="note">選ぶと、ホームに「仕事・休み」のボタンが出ます。休みの日は、下の「服の特徴」で選んだ服になります。</p>
+  </section>
+
+  <section class="group">
     <h2 id="h-style">服の特徴</h2>
     <div class="two" id="styles" role="group" aria-labelledby="h-style"></div>
     <details id="d-parts">
@@ -117,6 +131,10 @@
   </section>
 
   <div class="folds">
+    <details id="d-trend" hidden>
+      <summary>今の着こなし<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M5 2L10 7L5 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+      <div class="group" id="trend"></div>
+    </details>
     <details id="d-input">
       <summary>気温を手で入れる<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M5 2L10 7L5 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
       <div class="group">

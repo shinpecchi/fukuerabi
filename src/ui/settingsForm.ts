@@ -2,12 +2,14 @@
 import { findCloth, PARTS, STYLES } from "../data/clothes";
 import { PLACES } from "../data/places";
 import { RULES } from "../data/rules";
+import { seasonOf } from "../data/seasons";
+import { type WorkKey, WORKS } from "../data/work";
 import { forecastUrl } from "../forecast/api";
 import { markEdited } from "../forecast/day";
 import { humidityOf, windOf } from "../logic/feels";
 import { SLOTS, state, TEMP_MAX, TEMP_MIN, WHERE } from "../state";
 import type { Part, Slot, Style, Where } from "../types";
-import { $, closest, optionsHtml, setPressed } from "./dom";
+import { $, closest, escapeHtml, optionsHtml, setPressed } from "./dom";
 import { SLOT_HINT } from "./labels";
 import { render } from "./render";
 
@@ -97,6 +99,40 @@ export function buildStyles() {
     state.styles[part as Part] = value as Style;
     state.look = "usual";
   });
+}
+
+/* 仕事の服 */
+
+/** 選んだらすぐホームに出るように、「仕事」の日にする */
+export function buildWorks() {
+  $("works").innerHTML = Object.entries(WORKS)
+    .map(([key, { name, hint }]) => `<button type="button" class="button chip style" id="work-${key}" data-work="${key}"><b>${name}</b><small>${hint}</small></button>`)
+    .join("");
+  $("works").addEventListener("click", (e) => {
+    const button = closest(e, "button[data-work]");
+    if (!button) return;
+    state.work = button.dataset.work as WorkKey;
+    state.workday = true;
+    render();
+  });
+  const fire = $<HTMLInputElement>("fire");
+  fire.addEventListener("change", () => {
+    state.fire = fire.checked;
+    render();
+  });
+}
+
+/* 今の着こなし */
+
+/** 今の季節に調べた内容（data/seasons/）。まだ調べていない季節は、項目ごと出さない */
+export function buildTrend() {
+  const season = seasonOf(new Date().getMonth() + 1);
+  $("d-trend").hidden = !season;
+  if (!season) return;
+  const link = ({ title, url }: { title: string; url: string }) => `<li><a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(title)}</a></li>`;
+  $("trend").innerHTML = `<dl class="trend">${season.points.map((p) => `<dt>${escapeHtml(p.title)}</dt><dd>${escapeHtml(p.text)}</dd>`).join("")}</dl>
+    <p class="note">${season.season}の着こなし。${season.checked.replaceAll("-", "/")}に、次のページを読んでまとめました。</p>
+    <ul class="sources">${season.sources.map(link).join("")}</ul>`;
 }
 
 /* 気温・服装指数を手で入れる */

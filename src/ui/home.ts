@@ -4,6 +4,7 @@ import { SWAP, WIND } from "../art/icons";
 import { personSvg } from "../art/person";
 import { SKY, skySvg } from "../art/weather";
 import { LOOKS } from "../data/looks";
+import { RULES } from "../data/rules";
 import { currentDayName } from "../forecast/day";
 import { dayName, jstDate } from "../logic/date";
 import type { DayOutfit } from "../logic/outfit";
@@ -15,7 +16,9 @@ import { SLOT_TIME } from "./labels";
 const present = (list: (Cloth | null)[]) => list.filter((c) => c !== null);
 
 /** 上着を着るか。下の「薄着に・厚着に」が動かないように、上着がいらない日も行は消さない */
-function outerText({ layer, layerUse, layerActs }: DayOutfit, i: number) {
+function outerText({ layer, layerUse, layerActs, work }: DayOutfit, i: number) {
+  if (work === "uniform") return "上は仕事着";
+  if (work === "suit") return { on: "コート着用", out: "外だけ着る", off: "コートなし" }[layerActs[i]];
   if (!layer) return "上着なし";
   if (layerUse === "carry") return "上着を持つ";
   return { on: "上着を着る", out: "外だけ着る", off: "上着はぬぐ" }[layerActs[i]];
@@ -31,10 +34,11 @@ function slotsHtml(outfit: DayOutfit) {
       tops,
       middle: middleAct === "off" ? null : middle,
       layer: layerActs[i] === "on" ? layer : null,
+      work: outfit.work === "suit" ? (outfit.jacketOn[i] ? "jacket" as const : "suit" as const) : outfit.work === "uniform" ? "uniform" as const : null,
     };
     const room = s.where === "out" ? "屋外" : "室内";
     const whereName = s.where === "out" ? "屋外" : WHERE.find(([w]) => w === s.where)?.[1];
-    const names = present([worn.layer, worn.middle, tops, bottoms]).map((c) => c.name).join("、");
+    const names = present([worn.layer, worn.middle, tops, bottoms]).map((c) => c.name).concat(worn.work === "jacket" ? ["スーツのジャケット"] : []).join("、");
     return `<div class="part">
       <div class="when"><h2>${s.label} ${state.mode === "index" ? "約" : ""}${minus(s.temp)}℃</h2><span>${SLOT_TIME[s.slot]}</span><span>体感${minus(s.outside)}℃</span></div>
       ${personSvg(worn, middleAct === "open", `${s.label}、${room}の服：${names}`)}
@@ -47,13 +51,21 @@ function slotsHtml(outfit: DayOutfit) {
 const clothHtml = (c: Cloth) => `<span class="cloth">${clothSvg(c.pic)}<span class="kp">${nameHtml(c.name)}</span></span>`;
 
 /** 服の一覧。時間で変わる服（上着・中間着）と、ずっと着る服に分ける */
-function wearingHtml({ slots, tops, inner, bottoms, middle, middleActs, layer, layerUse, advice }: DayOutfit) {
+function wearingHtml({ slots, tops, inner, bottoms, middle, middleActs, layer, layerUse, advice, work }: DayOutfit) {
   const blocks: string[] = [];
   const paragraph = (text: string) => (text ? `<p>${text}</p>` : "");
 
   if (layer) {
     const note = layerUse === "carry" ? "室内の冷房が寒いときに着る。" : "";
-    blocks.push(`<div class="wearing"><div class="one"><h3>上着</h3>${clothHtml(layer)}</div>${paragraph(note)}</div>`);
+    blocks.push(`<div class="wearing"><div class="one"><h3>${work === "suit" ? "コート" : "上着"}</h3>${clothHtml(layer)}</div>${paragraph(note)}</div>`);
+  }
+
+  // スーツ・作業服・制服：決まっている服は言葉だけにし、選ぶ服を絵で出す
+  if (work === "suit" || work === "uniform") {
+    const off = middle && middleActs ? slots.filter((_, i) => middleActs[i] === "off").map((s) => s.label).join("・") : "";
+    const given = work === "suit" ? `スーツと${tops.name}は、いつものものを。` : `上下は、職場で決められたものを。${slots.some((s) => s.outside < RULES.middle.outer) ? "行き帰りの上着は、「休み」で見られます。" : ""}`;
+    blocks.push(`<div class="wearing"><h3>中に着る服</h3><ul>${present([middle, inner]).map((c) => `<li>${clothHtml(c)}</li>`).join("")}</ul>${paragraph(off && `${off}は、<b>${middle!.name}をぬぐ</b>。`)}${paragraph(given)}${paragraph(advice)}</div>`);
+    return blocks.join("");
   }
 
   const middleAllDay = middleActs?.every((act) => act === "on") ?? false;
@@ -104,6 +116,8 @@ export function renderHome(outfit: DayOutfit) {
   $("slots").innerHTML = slotsHtml(outfit);
   $("wearing").innerHTML = wearingHtml(outfit);
   $("tags").innerHTML = tagsHtml(outfit);
+  $("work-day").hidden = state.work === "none";
+  setPressed("button[data-workday]", (b) => (b.dataset.workday === "1") === state.workday);
   $("looks").hidden = !outfit.hasLooks;
   setPressed("button[data-look]", (b) => b.dataset.look === state.look);
   $("home-city").textContent = state.city;

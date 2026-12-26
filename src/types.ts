@@ -19,6 +19,8 @@ export interface Cloth {
   name: string;
   season: string;
   pic: ClothPic;
+  /** clothes.ts の何行目の服か（季節のファイルの確認に使う） */
+  row?: number;
 }
 
 /** 天気の種類（絵と名前は art/weather.ts） */

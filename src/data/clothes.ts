@@ -1,8 +1,9 @@
 /* 服の一覧。服を足す・名前を変えるときは、このファイルだけを直す。
 
    名前は広く使われている一般的な呼び方にする。店名・ブランド名・商品名は入れない（NOTICE.md の6章）。
-   「今どきの形」（trend）の名前は、季節ごとに見直す。手順と記録は SEASONS.md（前回：2026-12-24、冬） */
+   「今どきの形」（trend）の名前は、季節のファイル（seasons/）に同じ気温帯の名前があれば、そちらを出す */
 import type { Cloth, ClothPic, Part, Style } from "../types";
+import { trendName } from "./seasons";
 
 /** 服の特徴 */
 export const STYLES = { func: "機能で選ぶ", trend: "今どきの形", plain: "無地・素材", daily: "毎日着" };
@@ -141,5 +142,7 @@ const ROWS: Row[] = [
 /** その種類・特徴で、気温帯 band に着る服（なければ null。羽織りは16〜30℃の帯にない） */
 export function findCloth(part: Part, style: Style, band: number): Cloth | null {
   const row = ROWS.find((r) => r[0] === part && r[1] === style && r[2] <= band && band <= r[3]);
-  return row ? { part, name: row[4], season: row[5], pic: row[6] } : null;
+  if (!row) return null;
+  const name = (style === "trend" && trendName(part, band)) || row[4];
+  return { part, name, season: row[5], pic: row[6], row: ROWS.indexOf(row) };
 }
